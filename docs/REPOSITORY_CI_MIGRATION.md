@@ -111,3 +111,27 @@ lab remains blocked on explicit approved artifact retrieval, not
 relaxed repo guard. No old signing secrets copied. Actions remain
 disabled at destination until runner/budget and secrets management
 are approved. No production deployment, public upload or agent cutover.
+
+## Private runner acceptance — 2026-12-03
+
+Private Client Actions enabled for manually dispatched read-only
+preflight. Default branch commit 66009bd7550332799a0d9f905ed68ede9850d36a,
+[run 47143554545](https://github.com/vietkeynet/ZalGPS-client/actions/runs/47143554545)
+SUCCESS. Inherited Analyze, Build, Beta Release, Release and Update
+Translations workflows disabled manually before enablement.
+No checkout, signing secrets, build or publication in the preflight.
+Runner-216 matched its specific standby label and reported non-root
+UID 1000, 2 CPUs, 5 GiB RAM, about 19.7 GiB root filesystem free,
+Git and Docker daemon access. Java/Flutter/Dart/Go/adb/apksigner
+not available on PATH, KVM unavailable. This proves private runner
+routing and read-only inventory, not Android, iOS, Go or container
+build acceptance. Physical rootfs backing remains NOT VERIFIED
+(node99 name not resolvable from coordinator); no heavy build.
+Evidence on shared500 has checksum verification. Server Actions
+still disabled. Keep new workflows manual and repository-ID bound;
+do not enable legacy publish flows or unreviewed PR workflows.
+Existing private development branch 86f056a preserves the pinned SDK
+and public release catalog; release APK signing requires securely
+re-provisioned same certificate/key from authorized custody.
+GitHub Actions secret values cannot be retrieved through the API.
+No release upload; beta.7/8 unchanged.
