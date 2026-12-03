@@ -151,3 +151,19 @@ configuration before process recreation. Original post-recreation wrong/valid
 credential and protected-field checks remain. No preference injection, secret
 logging, APK modification or signing. Private Build workflow remains disabled;
 exact emulator acceptance BLOCKED by runner and approved artifact access.
+
+## Public artifact-only release verification
+
+Before publishing, obtain exact APK SHA256, version/build and certificate
+verification from an accepted private signing run, not from the public
+release metadata itself. New read-only tool verify_public_release.py
+checks the three expected downloaded assets (APK, checksum, update JSON),
+GitHub asset digests/sizes and fixed public URLs, strict manifest values,
+and the independent expected APK digest. It handles draft and published
+metadata; no extra attached assets, symlinks or manifest fields accepted.
+Run apksigner and verify application ID/version independently; metadata
+is not a cryptographic signature check. Public release notes must be
+sanitized, no internal run/commit references or CI logs. GitHub-generated
+source archives refer only to the release catalog README, not private
+source. No publish, tagging or signing credentials added by this tool.
+Private signing/cross-repo artifact retrieval and signed upgrade still HOLD.
