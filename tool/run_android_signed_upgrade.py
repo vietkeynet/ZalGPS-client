@@ -328,8 +328,19 @@ def run(pair=PAIRS, *, credential_check=False):
         tap(wait_for(lambda r: app_label(r, "Advanced settings"), scroll=True, stage="baseline_advanced"))
         tap(wait_for(lambda r: app_label(r, "Password"), scroll=True, stage="baseline_password_item"))
         edit_password(password, "Save")
-        # Require actual baseline auth after process recreation, not just
-        # successful tapping of the old password editor.
+        # Pinned beta7 awaits setPassword after its dialog closes. Observe
+        # successful authentication before force-stop, not just a Save tap.
+        wait_for(lambda r: r if app_label(r, "Password") is not None
+                 and not any(n.get("package") == PACKAGE and n.get("password") == "true"
+                             for n in r.iter("node"))
+                 and app_label(r, "Save") is None else None,
+                 stage="baseline_password_editor_closed")
+        offline()
+        device("shell", "input", "keyevent", "4")
+        if config(settings(password)) != expected:
+            raise RuntimeError("Baseline configuration changed before credential restart")
+        log("beta7_password_authenticates_before_restart=PASS")
+        # Retain the after-recreation wrong/valid credential assertions.
         device("shell", "am", "force-stop", PACKAGE)
         launch()
         wrong_password(wrong)

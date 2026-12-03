@@ -135,3 +135,19 @@ and public release catalog; release APK signing requires securely
 re-provisioned same certificate/key from authorized custody.
 GitHub Actions secret values cannot be retrieved through the API.
 No release upload; beta.7/8 unchanged.
+
+
+## Private Client credential lab follow-up — 2026-12-04
+
+Historical public run 47136063422 at 27db90e reached
+`ui_stage_credential_submit=PASS`, then `ui_stage_wrong_credential_prompt=FAIL`
+before any in-place upgrade marker. Exact beta.7 build source
+07378f162eaab22deb63000ea4786056f2f84574 verified read-only: `_changePassword`
+awaits `setPassword` after dialog result; `authenticate` skips the prompt if
+the stored password is null/empty. Immediate force-stop after Save is a
+plausible persistence race, not a proven root cause. Candidate lab requires
+editor closure and correct credential UI authentication with unchanged
+configuration before process recreation. Original post-recreation wrong/valid
+credential and protected-field checks remain. No preference injection, secret
+logging, APK modification or signing. Private Build workflow remains disabled;
+exact emulator acceptance BLOCKED by runner and approved artifact access.
