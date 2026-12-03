@@ -4,6 +4,43 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:traccar_client/explicit_stop.dart';
 
 void main() {
+  test('verified command opt-out requires persisted false', () async {
+    for (final observed in <Object?>[true, null, 'false', 0]) {
+      var nativeCalled = false;
+      var watchdogCalled = false;
+      final outcome = await executeExplicitStop(
+        stopNative: () async { nativeCalled = true; },
+        disableCommands: () => disableCommandsVerified(
+          writeDisabled: () async {},
+          readPersisted: () async => observed,
+        ),
+        cancelWatchdog: () async { watchdogCalled = true; },
+      );
+      expect(outcome, ExplicitStopOutcome.cleanupIncomplete);
+      expect(nativeCalled && watchdogCalled, isTrue);
+    }
+    final calls = <String>[];
+    await disableCommandsVerified(
+      writeDisabled: () async { calls.add('write'); },
+      readPersisted: () async { calls.add('read'); return false; },
+    );
+    expect(calls, ['write', 'read']);
+  });
+
+  test('failed opt-out readback is reported without suppressing native stop', () async {
+    var watchdogCalled = false;
+    final outcome = await executeExplicitStop(
+      stopNative: () async {},
+      disableCommands: () => disableCommandsVerified(
+        writeDisabled: () async {},
+        readPersisted: () async => throw StateError('read unavailable'),
+      ),
+      cancelWatchdog: () async { watchdogCalled = true; },
+    );
+    expect(outcome, ExplicitStopOutcome.cleanupIncomplete);
+    expect(watchdogCalled, isTrue);
+  });
+
   test('preference failure never suppresses native stop or watchdog cleanup', () async {
     final calls = <String>[];
     final outcome = await executeExplicitStop(

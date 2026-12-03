@@ -888,3 +888,15 @@ for an unconfirmed repository-resolution problem.
 
 Server web mock-first 3aef057ba both hosted jobs 47119624640 and
 47119624463 SUCCESS (synthetic dashboard only, no live API).
+
+### Private Client: explicit Stop persisted opt-out verification
+
+A completed SharedPreferencesWithCache setBool call is not independent
+evidence that command opt-out is persisted. Explicit Stop now reloads
+the cache from the platform store and requires exactly false, otherwise
+reports cleanupIncomplete. Native Stop and watchdog cleanup still
+execute even on write or readback failure. Added two focused Dart tests
+for stale/missing/wrong-type and failed readback, ordering and cleanup.
+Source change only; Flutter test/Android CI not yet run on private.
+No atomic multi-process guarantee, queue quiescence or production claim.
+Original signed beta.7/8 remain unchanged.

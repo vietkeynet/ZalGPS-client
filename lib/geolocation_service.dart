@@ -81,9 +81,14 @@ class GeolocationService {
   static Future<void> _stop() async {
     final outcome = await executeExplicitStop(
       stopNative: () async { await tracker.stop(); },
-      disableCommands: () async {
-        await Preferences.instance.setBool(Preferences.locationCommandsAllowed, false);
-      },
+      disableCommands: () => disableCommandsVerified(
+        writeDisabled: () => Preferences.instance.setBool(
+            Preferences.locationCommandsAllowed, false),
+        readPersisted: () async {
+          await Preferences.instance.reloadCache();
+          return Preferences.instance.get(Preferences.locationCommandsAllowed);
+        },
+      ),
       cancelWatchdog: () async { await TrackingWatchdog.cancel(); },
     );
     switch (outcome) {

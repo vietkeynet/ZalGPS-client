@@ -12,6 +12,18 @@ Future<bool> _attempt(Future<void> Function() action) async {
   }
 }
 
+/// Confirm the persisted command opt-out, not just a successful cache write.
+/// A failed readback is auxiliary cleanup failure, never a reason to skip Stop.
+Future<void> disableCommandsVerified({
+  required Future<void> Function() writeDisabled,
+  required Future<Object?> Function() readPersisted,
+}) async {
+  await writeDisabled();
+  if (await readPersisted() != false) {
+    throw StateError('Location command opt-out not confirmed');
+  }
+}
+
 Future<ExplicitStopOutcome> executeExplicitStop({
   required Future<void> Function() stopNative,
   required Future<void> Function() disableCommands,
