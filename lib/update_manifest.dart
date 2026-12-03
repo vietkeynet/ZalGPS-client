@@ -3,7 +3,7 @@
 class UpdateManifest {
   const UpdateManifest._(this.version, this.build, this.apk, this.sha256, this.size);
 
-  static const repository = 'minhtuancn/traccar-client';
+  static const repository = 'vietkeynet/ZalGPS-releases';
   static const certificate = '1779fcc58da759bb71b1b65995039fa1cab6205361d53095005565e8dc52367f';
   final String version;
   final int build;

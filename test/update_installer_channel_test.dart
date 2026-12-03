@@ -16,7 +16,7 @@ void main() {
     'versionCode': 164,
     'sha256': List.filled(64, 'a').join(),
     'size': 70000000,
-    'apkUrl': 'https://github.com/minhtuancn/traccar-client/releases/download/v10.2.0-beta.6/zalgps-10.2.0-beta.6.apk',
+    'apkUrl': 'https://github.com/vietkeynet/ZalGPS-releases/releases/download/v10.2.0-beta.6/zalgps-10.2.0-beta.6.apk',
   });
   tearDown(() {
     messenger.setMockMethodCallHandler(info, null);

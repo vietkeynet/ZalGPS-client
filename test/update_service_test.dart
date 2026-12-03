@@ -2,7 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:traccar_client/update_service.dart';
 
 void main() {
-  const prefix = 'https://github.com/minhtuancn/traccar-client/releases/download/v10.2.0-beta.6/';
+  const prefix = 'https://github.com/vietkeynet/ZalGPS-releases/releases/download/v10.2.0-beta.6/';
   final release = <String, dynamic>{
     'draft': false, 'prerelease': true, 'published_at': '2026-11-28T00:00:00Z',
     'tag_name': 'v10.2.0-beta.6',

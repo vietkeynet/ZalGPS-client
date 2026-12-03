@@ -30,7 +30,7 @@ internal class UpdateInstaller(private val activity: FlutterActivity) {
     private data class Candidate(val version: String, val build: Long, val size: Long, val hash: String)
 
     companion object {
-        private const val REPOSITORY = "minhtuancn/traccar-client"
+        private const val REPOSITORY = "vietkeynet/ZalGPS-releases"
         private const val CERTIFICATE = "1779fcc58da759bb71b1b65995039fa1cab6205361d53095005565e8dc52367f"
         private const val MAX_BYTES = 200L * 1024 * 1024
         private val VERSION = Regex("""\d+\.\d+\.\d+-beta\.\d+""")

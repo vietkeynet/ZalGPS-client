@@ -18,7 +18,7 @@ def generate(apk, full_version, certificate):
     return {
         "schema": 1, "applicationId": "org.traccar.client",
         "certificateSha256": certificate, "version": version, "versionCode": build,
-        "apkUrl": f"https://github.com/minhtuancn/traccar-client/releases/download/v{version}/{apk.name}",
+        "apkUrl": f"https://github.com/vietkeynet/ZalGPS-releases/releases/download/v{version}/{apk.name}",
         "sha256": sha256(apk), "size": size,
     }
 

@@ -91,3 +91,23 @@ Private local inventory stores ref/PR/release indexes, settings and secret
 names only; it is NOT a full metadata or git/asset backup. Keep original
 repositories and verified APKs intact. No runner registration or billing
 change until isolated runner and actual quota are confirmed.
+
+## Private source candidate — cutover preparation
+
+Private Client is vietkeynet/ZalGPS-client, repository ID 1482336739.
+Private Server is vietkeynet/ZalGPS-server-private, ID 1482337379.
+Public SDK transferred with ID 1373820526 unchanged, now
+vietkeynet/ZalGPS-client-sdk; old clone redirect and exact refs verified.
+Public release-only catalog vietkeynet/ZalGPS-releases, ID 1482336035,
+contains README only, Actions disabled; no approved release exists yet.
+The future client updater, Kotlin installer and manifest generator pin
+the new release catalog, not private source. Existing signed beta.7/8
+bytes are immutable and still pin the old URL; transition requires a
+separately tested same-signer bridge/manual upgrade. Never reuse old
+namespace or assume redirects satisfy the old URL policy.
+Private signing workflow scoped to signing-lab branches only; no draft
+publication in source repo. Existing cross-repository signed upgrade
+lab remains blocked on explicit approved artifact retrieval, not
+relaxed repo guard. No old signing secrets copied. Actions remain
+disabled at destination until runner/budget and secrets management
+are approved. No production deployment, public upload or agent cutover.

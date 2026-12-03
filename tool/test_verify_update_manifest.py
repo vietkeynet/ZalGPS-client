@@ -14,6 +14,7 @@ class UpdateManifestTests(unittest.TestCase):
             self.assertEqual(result["sha256"], sha256(apk))
             self.assertEqual(result["versionCode"], 164)
             self.assertEqual(result["size"], apk.stat().st_size)
+            self.assertEqual(result["apkUrl"], "https://github.com/vietkeynet/ZalGPS-releases/releases/download/v10.2.0-beta.6/zalgps-10.2.0-beta.6.apk")
             for version, cert in [("10.2.0-beta.5+163", CERTIFICATE), ("10.2.0-beta.6+0", CERTIFICATE), ("10.2.0-beta.6+164", "wrong")]:
                 with self.assertRaises(ValueError):
                     generate(apk, version, cert)
