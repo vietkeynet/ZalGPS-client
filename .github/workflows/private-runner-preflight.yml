@@ -1,0 +1,45 @@
+name: ZalGPS private runner preflight
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: zalgps-private-preflight
+  cancel-in-progress: false
+jobs:
+  readiness:
+    if: github.repository_id == '1482336739' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, Linux, X64, migration-standby-216]
+    timeout-minutes: 4
+    steps:
+      - name: Read-only runner resource and tool inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = runner-216
+          test "$(uname -m)" = x86_64
+          echo "runner_identity=PASS"
+          printf 'runner_uid=%s\n' "$(id -u)"
+          printf 'cpu_count=%s\n' "$(nproc)"
+          awk '/^MemTotal:|^MemAvailable:/{print}' /proc/meminfo
+          df -Pk "$RUNNER_TEMP"
+          findmnt -T "$RUNNER_TEMP" -n -o SOURCE,FSTYPE || true
+          test -w "$RUNNER_TEMP"
+          for t in git docker java flutter dart go adb apksigner; do
+            if command -v "$t" >/dev/null 2>&1; then
+              printf '%s_available=true\n' "$t"
+            else
+              printf '%s_available=false\n' "$t"
+            fi
+          done
+          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
+            echo kvm_access=true
+          else
+            echo kvm_access=false
+          fi
+          if command -v docker >/dev/null 2>&1 && timeout 8 docker info --format '{{.ServerVersion}}' >/dev/null 2>&1; then
+            echo docker_daemon_readable=true
+          else
+            echo docker_daemon_readable=false
+          fi
+          echo READ_ONLY_PREFLIGHT_PASS
