@@ -21,6 +21,9 @@ class Fixture {
   bool failMarker = false;
   bool failWrite = false;
   bool failDelete = false;
+  bool loseVerifierOnMarker = false;
+  bool loseVerifierOnPlainRemoval = false;
+  bool loseVerifierOnOldRemoval = false;
   late final legacy = LocalPasswordStore(
     readSecure: () async => old,
     writeSecure: (v) async { old = v; },
@@ -29,20 +32,70 @@ class Fixture {
     readLegacySecure: () async => legacySecure,
     removeLegacySecure: () async { legacySecure = null; },
     readLegacyPlain: () async => plain,
-    removeLegacyPlain: () async { plain = null; },
+    removeLegacyPlain: () async {
+      plain = null;
+      if (loseVerifierOnPlainRemoval) raw = null;
+    },
   );
   CredentialVerifierStore reopen() => CredentialVerifierStore(
     legacy: legacy,
     readVerifier: () async => raw,
     writeVerifier: (v) async { if (!failWrite) raw = v; },
     readExpected: () async => expected,
-    markExpected: () async { if (!failMarker) expected = true; },
-    removeOldSecure: () async { if (!failDelete) old = null; },
+    markExpected: () async {
+      if (!failMarker) expected = true;
+      if (loseVerifierOnMarker) raw = null;
+    },
+    removeOldSecure: () async {
+      if (!failDelete) old = null;
+      if (loseVerifierOnOldRemoval) raw = null;
+    },
     deriver: fakeDerive,
   );
 }
 
 void main() {
+  test('verifier loss during marker write preserves the secure legacy copy', () async {
+    final f = Fixture()..old = 'legacy-test'..loseVerifierOnMarker = true;
+    await expectLater(f.reopen().migrateAndRead(), throwsStateError);
+    expect(f.expected, isTrue);
+    expect(f.old, 'legacy-test');
+    expect(f.raw, isNull);
+    await expectLater(f.reopen().migrateAndRead(), throwsStateError);
+  });
+
+  test('verifier loss between cleanup steps preserves remaining copies', () async {
+    final f = Fixture()..old = 'legacy-test';
+    await f.reopen().migrateAndRead();
+    // Simulate matching legacy records surviving a prior interrupted cleanup.
+    f.plain = 'legacy-test';
+    f.legacySecure = 'legacy-test';
+    f.old = 'legacy-test';
+    f.loseVerifierOnPlainRemoval = true;
+    await expectLater(f.reopen().migrateAndRead(), throwsStateError);
+    expect(f.plain, isNull);
+    expect(f.legacySecure, 'legacy-test');
+    expect(f.old, 'legacy-test');
+  });
+
+  test('verifier loss after final legacy removal never returns credential', () async {
+    final f = Fixture()..old = 'legacy-test'..loseVerifierOnOldRemoval = true;
+    await expectLater(f.reopen().migrateAndRead(), throwsStateError);
+    expect(f.expected, isTrue);
+    expect(f.old, isNull);
+    expect(f.raw, isNull);
+    await expectLater(f.reopen().migrateAndRead(), throwsStateError);
+  });
+
+  test('first password replacement verifies record after marker write', () async {
+    final f = Fixture()..loseVerifierOnMarker = true;
+    await expectLater(f.reopen().replace('new-test'), throwsStateError);
+    expect(f.expected, isTrue);
+    expect(f.raw, isNull);
+    await expectLater(f.reopen().migrateAndRead(), throwsStateError);
+  });
+
+
   test('fresh passwordless setup remains passwordless', () async {
     final f = Fixture();
     expect(await f.reopen().migrateAndRead(), isNull);

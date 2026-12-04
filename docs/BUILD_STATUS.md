@@ -936,3 +936,16 @@ Flutter/Android acceptance of this new change is pending. This is not
 atomic persistence, native-store recovery or cross-process exclusion;
 a complete preference-store erase or failure after ID persistence
 still needs separate recovery work. Signed beta.7/8 unchanged.
+
+### Private Client: recheck verifier at credential migration boundaries
+
+The exact v2 verifier is now re-read after marker persistence, before
+each remaining legacy-copy deletion, after cleanup, and after an
+authorized replacement. Any observed disappearance/change fails
+closed without returning an authorization-capable verifier. Four
+focused Dart tests inject storage loss at marker write, between
+deletions, after final deletion, and first replacement. This reduces
+the destructive migration window but cannot provide atomic secure
+storage transactions or recover a lost final copy. No plaintext
+fallback, retry bypass or signed APK alteration. Dart acceptance
+pending; previous startup-default CI still tracked independently.

@@ -25,6 +25,10 @@ class CredentialVerifierStore {
 
   Future<void> _persist(PasswordVerifier verifier) async {
     await writeVerifier(verifier.record);
+    await _confirm(verifier);
+  }
+
+  Future<void> _confirm(PasswordVerifier verifier) async {
     if (await readVerifier() != verifier.record) {
       throw StateError('Credential verifier write not confirmed');
     }
@@ -54,18 +58,25 @@ class CredentialVerifierStore {
       }
     }
     await _mark();
+    // Marker writes and legacy reads may have taken time. Confirm the exact
+    // secure verifier again before destroying any surviving credential.
+    await _confirm(verifier);
     if (oldLegacyPlain != null) {
       await legacy.removeLegacyPlain();
       if (await legacy.readLegacyPlain() != null) throw StateError('Plain credential remains');
     }
     if (oldLegacySecure != null) {
+      await _confirm(verifier);
       await legacy.removeLegacySecure();
       if (await legacy.readLegacySecure() != null) throw StateError('Legacy credential remains');
     }
     if (oldSecure != null) {
+      await _confirm(verifier);
       await removeOldSecure();
       if (await legacy.readSecure() != null) throw StateError('Old credential remains');
     }
+    // Never return an authorization-capable object after observed loss.
+    await _confirm(verifier);
   }
 
   Future<PasswordVerifier?> migrateAndRead() async {
@@ -91,5 +102,6 @@ class CredentialVerifierStore {
     final verifier = await PasswordVerifier.create(password, deriver: deriver);
     await _persist(verifier);
     await _mark();
+    await _confirm(verifier);
   }
 }
