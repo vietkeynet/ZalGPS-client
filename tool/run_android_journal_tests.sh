@@ -10,7 +10,10 @@ serial=emulator-5554
 # receive a separate fresh-install smoke with no signing secrets in scope.
 signed_apk=""
 upgrade_pair=false
-if [[ "$#" == 1 && "$1" == --upgrade-pair ]]; then
+queue_only=false
+if [[ "$#" == 1 && "$1" == --position-queue-only ]]; then
+  queue_only=true
+elif [[ "$#" == 1 && "$1" == --upgrade-pair ]]; then
   upgrade_pair=true
 elif (( $# > 0 )); then
   [[ $# == 2 && "$1" == --signed-apk ]]
@@ -23,6 +26,8 @@ image='system-images;android-35;google_apis;x86_64'
 out="${RUNNER_TEMP:?}/zalgps-journal"
 if [[ "$upgrade_pair" == true ]]; then
   out="$RUNNER_TEMP/zalgps-upgrade-evidence"
+elif [[ "$queue_only" == true ]]; then
+  out="$RUNNER_TEMP/zalgps-queue-evidence"
 fi
 mkdir -p "$out"
 # Retain setup failures too, not just output from a successfully booted AVD.
@@ -105,6 +110,27 @@ if [[ "$upgrade_pair" == true ]]; then
     *) exit 1 ;;
   esac
   /usr/bin/python3 tool/run_android_signed_upgrade.py "${args[@]}"
+  exit 0
+fi
+if [[ "$queue_only" == true ]]; then
+  # Strong isolation before installation, no app UI or tracker startup.
+  "$adb" -s "$serial" shell cmd connectivity airplane-mode enable
+  [[ "$( "$adb" devices | awk 'NR>1 && NF {print $1}')" == "$serial" ]]
+  [[ "$( "$adb" -s "$serial" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
+  [[ "$( "$adb" -s "$serial" shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
+  [[ "$( "$adb" -s "$serial" shell settings get global wifi_on | tr -d '\r')" == 0 ]]
+  # Gradle-only build uses the native APK output path, not Flutter's copy.
+  mapfile -t app_apks < <(find build/app/outputs/apk/debug -maxdepth 1 -type f -name '*.apk')
+  mapfile -t queue_test_apks < <(find build/app/outputs/apk/androidTest -type f -name '*.apk')
+  [[ "${#app_apks[@]}" == 1 && "${#queue_test_apks[@]}" == 1 ]]
+  "$adb" -s "$serial" install "${app_apks[0]}"
+  "$adb" -s "$serial" install "${queue_test_apks[0]}"
+  timeout 180 "$adb" -s "$serial" shell am instrument -w -r \
+    -e class org.traccar.client.PositionQueuePersistenceTest \
+    org.traccar.client.test/androidx.test.runner.AndroidJUnitRunner \
+    | tee "$out/position-queue-instrumentation.txt"
+  python3 tool/verify_android_journal_result.py --position-queue "$out/position-queue-instrumentation.txt"
+  echo 'isolated_position_queue=PASS'
   exit 0
 fi
 mapfile -t test_apks < <(find build/app/outputs/apk/androidTest -type f -name '*.apk')

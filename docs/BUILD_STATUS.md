@@ -966,3 +966,16 @@ signing changes, or SDK gitlink changes. Native compile/emulator run
 still pending (full Build workflow disabled); this is not a process
 death or signed upgrade proof. Real queue preservation across signed
 APK upgrade remains NOT VERIFIED.
+
+### Focused Private queue CI
+
+Run 47355454672 exact fead176: SDK core, Python tools, provisioning,
+Flutter Analyze/Test PASS; debug APK build canceled and native tests
+skipped. GitHub annotation only "The operation was canceled"; root
+cause unresolved. Added manual native_queue_only input to Flutter
+Analyze workflow, scoped to exact private repository ID and reviewed
+feature branch. It builds only the debug app and native test APK,
+uses the disposable offline AVD and runs the two exact queue tests;
+no signing, publication, live tracker DB, app UI or SDK change.
+Normal Analyze behavior retained. Limits 30 minutes overall,
+20 minutes compile, 10 minutes emulator. Exact focused CI pending.
