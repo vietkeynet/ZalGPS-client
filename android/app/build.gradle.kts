@@ -82,6 +82,8 @@ kotlin {
 dependencies {
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    // Match the pinned SDK SQLDelight version; test-only driver access.
+    androidTestImplementation("app.cash.sqldelight:android-driver:2.3.2")
     // The Flutter plugin also depends on this SDK, but uses Gradle
     // `implementation`, which does not expose core classes to this app module.
     // The watchdog intentionally uses the public native tracker API directly.

@@ -25,6 +25,12 @@ POLICY_EXPECTED = {
     "realUnmanagedEmulatorObservationIsReadable",
 }
 
+QUEUE_CLASS = "org.traccar.client.PositionQueuePersistenceTest"
+QUEUE_EXPECTED = {
+    "committedRowsSurviveDriverReopen",
+    "duplicatePositionsRemainIndependentFifoRows",
+}
+
 PROCESS_CLASS = "org.traccar.client.ConfigIntentProcessDeathTest"
 PROCESS_EXPECTED = {"recoverInNewProcess"}
 INSERT_EXPECTED = {"recoverUncommittedInsert"}
@@ -66,6 +72,7 @@ if __name__ == "__main__":
     parser.add_argument("result", type=Path)
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument("--managed-policy", action="store_true")
+    modes.add_argument("--position-queue", action="store_true")
     modes.add_argument("--process-death", action="store_true")
     modes.add_argument("--uncommitted-insert", action="store_true")
     modes.add_argument("--uncommitted-discard", action="store_true")
@@ -73,6 +80,8 @@ if __name__ == "__main__":
     test_class, expected = CLASS, EXPECTED
     if args.managed_policy:
         test_class, expected = POLICY_CLASS, POLICY_EXPECTED
+    elif args.position_queue:
+        test_class, expected = QUEUE_CLASS, QUEUE_EXPECTED
     elif args.process_death:
         test_class, expected = PROCESS_CLASS, PROCESS_EXPECTED
     elif args.uncommitted_insert:

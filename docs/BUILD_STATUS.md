@@ -949,3 +949,20 @@ the destructive migration window but cannot provide atomic secure
 storage transactions or recover a lost final copy. No plaintext
 fallback, retry bypass or signed APK alteration. Dart acceptance
 pending; previous startup-default CI still tracked independently.
+
+### Private Client: isolated SDK queue persistence acceptance
+
+Prior f2dc00c CI 47321436587 SUCCESS (Flutter Analyze/Test and debug
+APK). f884888 credential migration CI 47347843211 dispatched.
+Add native instrumentation on the exact pinned SDK DatabaseQueue and
+SQLDelight Android driver 2.3.2, using a UUID-named synthetic database
+only. Two tests cover committed FIFO rows across driver close/reopen,
+duplicate positions as independent rows, nullable position fields and
+durable removal. The existing isolated Android harness now requires
+both exact passing test names and successful instrumentation summary;
+Python negative transcript tests reject incomplete/failed/wrong-class
+evidence. No production tracker DB, GPS capture, network delivery,
+signing changes, or SDK gitlink changes. Native compile/emulator run
+still pending (full Build workflow disabled); this is not a process
+death or signed upgrade proof. Real queue preservation across signed
+APK upgrade remains NOT VERIFIED.

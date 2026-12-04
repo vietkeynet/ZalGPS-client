@@ -127,6 +127,14 @@ timeout 180 "$adb" -s "$serial" shell am instrument -w -r \
 python3 tool/verify_android_journal_result.py --managed-policy "$out/managed-policy-instrumentation.txt"
 
 
+# Exercise the pinned SDK's actual queue on a unique synthetic database.
+# No tracker startup, GPS fixes, live tracker.db or network traffic.
+timeout 180 "$adb" -s "$serial" shell am instrument -w -r \
+  -e class org.traccar.client.PositionQueuePersistenceTest \
+  org.traccar.client.test/androidx.test.runner.AndroidJUnitRunner \
+  | tee "$out/position-queue-instrumentation.txt"
+python3 tool/verify_android_journal_result.py --position-queue "$out/position-queue-instrumentation.txt"
+
 # Only after all baseline tests have passed.
 ./tool/run_android_journal_process_death.sh
 ./tool/run_android_journal_process_death.sh insert

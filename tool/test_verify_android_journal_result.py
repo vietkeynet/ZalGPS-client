@@ -3,6 +3,7 @@ import unittest
 from verify_android_journal_result import (
     CLASS, EXPECTED, PROCESS_CLASS, PROCESS_EXPECTED, verify,
     INSERT_EXPECTED, DISCARD_EXPECTED, POLICY_CLASS, POLICY_EXPECTED,
+    QUEUE_CLASS, QUEUE_EXPECTED,
 )
 
 
@@ -104,3 +105,21 @@ class PolicyResultTests(unittest.TestCase):
                     "\n".join(result.splitlines()[6:])):
             with self.assertRaises(ValueError):
                 verify(bad, POLICY_CLASS, POLICY_EXPECTED)
+
+class QueueResultTests(unittest.TestCase):
+    def test_queue_requires_both_exact_passing_cases(self):
+        lines = []
+        for name in sorted(QUEUE_EXPECTED):
+            for code in (1, 0):
+                lines.extend([
+                    f"INSTRUMENTATION_STATUS: class={QUEUE_CLASS}",
+                    f"INSTRUMENTATION_STATUS: test={name}",
+                    f"INSTRUMENTATION_STATUS_CODE: {code}",
+                ])
+        result = "\n".join(lines + ["OK (2 tests)", "INSTRUMENTATION_CODE: -1"])
+        verify(result, QUEUE_CLASS, QUEUE_EXPECTED)
+        for bad in (result.replace("STATUS_CODE: 0", "STATUS_CODE: -2", 1),
+                    "\n".join(result.splitlines()[6:]),
+                    result.replace(QUEUE_CLASS, CLASS, 1)):
+            with self.assertRaises(ValueError):
+                verify(bad, QUEUE_CLASS, QUEUE_EXPECTED)
