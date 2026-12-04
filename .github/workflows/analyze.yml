@@ -38,8 +38,12 @@ jobs:
   native-queue:
     if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.native_queue_only && github.ref == 'refs/heads/feat/parallel-p1-p3'
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     steps:
+      - name: Initialize queue evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/zalgps-queue-evidence"
+          printf 'source_sha=%s\nrepository_id=%s\nmode=position_queue_only\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY_ID" > "$RUNNER_TEMP/zalgps-queue-evidence/preflight.txt"
       - uses: actions/checkout@v4
         with:
           submodules: recursive
@@ -54,12 +58,23 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: python3 -m unittest discover -s tool -p "test_verify*.py" -q
-      - name: Build debug APK and compile native tests
+      - name: Build debug APK via Flutter
         timeout-minutes: 20
-        working-directory: android
-        run: ./gradlew :app:assembleDebug :app:assembleDebugAndroidTest --no-configuration-cache
-      - name: Execute isolated queue tests
+        run: |
+          # Flutter creates the ignored Gradle wrapper and local.properties.
+          flutter build apk --debug
+          test -s build/app/outputs/flutter-apk/app-debug.apk
+          test -x android/gradlew
+          test -s android/gradle/wrapper/gradle-wrapper.jar
+          printf 'debug_build=PASS\n' >> "$RUNNER_TEMP/zalgps-queue-evidence/preflight.txt"
+      - name: Compile native tests
         timeout-minutes: 10
+        working-directory: android
+        run: |
+          ./gradlew :app:assembleDebugAndroidTest --no-configuration-cache
+          printf 'native_compile=PASS\n' >> "$RUNNER_TEMP/zalgps-queue-evidence/preflight.txt"
+      - name: Execute isolated queue tests
+        timeout-minutes: 12
         run: ./tool/run_android_journal_tests.sh --position-queue-only
       - name: Upload queue lab evidence
         if: always()

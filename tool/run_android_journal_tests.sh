@@ -119,11 +119,12 @@ if [[ "$queue_only" == true ]]; then
   [[ "$( "$adb" -s "$serial" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
   [[ "$( "$adb" -s "$serial" shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
   [[ "$( "$adb" -s "$serial" shell settings get global wifi_on | tr -d '\r')" == 0 ]]
-  # Gradle-only build uses the native APK output path, not Flutter's copy.
-  mapfile -t app_apks < <(find build/app/outputs/apk/debug -maxdepth 1 -type f -name '*.apk')
+  # Use the exact debug APK built through Flutter, as in the full lab.
+  app_apk=build/app/outputs/flutter-apk/app-debug.apk
+  [[ -s "$app_apk" ]]
   mapfile -t queue_test_apks < <(find build/app/outputs/apk/androidTest -type f -name '*.apk')
-  [[ "${#app_apks[@]}" == 1 && "${#queue_test_apks[@]}" == 1 ]]
-  "$adb" -s "$serial" install "${app_apks[0]}"
+  [[ "${#queue_test_apks[@]}" == 1 ]]
+  "$adb" -s "$serial" install "$app_apk"
   "$adb" -s "$serial" install "${queue_test_apks[0]}"
   timeout 180 "$adb" -s "$serial" shell am instrument -w -r \
     -e class org.traccar.client.PositionQueuePersistenceTest \

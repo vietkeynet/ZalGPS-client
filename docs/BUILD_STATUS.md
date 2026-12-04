@@ -979,3 +979,17 @@ uses the disposable offline AVD and runs the two exact queue tests;
 no signing, publication, live tracker DB, app UI or SDK change.
 Normal Analyze behavior retained. Limits 30 minutes overall,
 20 minutes compile, 10 minutes emulator. Exact focused CI pending.
+
+### Focused queue CI correction
+
+Run 47361960769 exact 753b256 FAIL before native compile: exit 127,
+android/gradlew missing. The wrapper and wrapper JAR are ignored in
+the repository; Flutter build initializes them. Restore the previously
+successful Flutter debug build first, explicitly check generated
+wrapper and APK, then compile Android instrumentation. Queue-only lab
+installs Flutter's exact debug APK. Evidence directory initialized
+before checkout with source SHA/repository ID and stage markers, so
+early failures retain diagnostic context. Total timeout 45 minutes,
+separate compile and emulator bounds. No weakening of queue assertions,
+no signing/publication, no physical device or SDK change. Exact new
+CI pending; no native queue PASS claim.
