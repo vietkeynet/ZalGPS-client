@@ -920,3 +920,19 @@ CI 47171620563 at f19fe47: Flutter dependencies, Analyze and Test passed;
 debug APK build canceled; job conclusion FAILURE. GitHub check annotation
 reports hosted runner lost communication with server. No confirmed code
 failure from that build; retry exact reviewed Private head with limits.
+
+### Private Client: verify fresh defaults before committing identity
+
+CI 47235156009 exact f5b28e9 SUCCESS: Flutter dependencies, Analyze,
+Test and debug APK build. Analyze reported 49 nonfatal lint issues.
+Fresh-install initialization now stages base and enhanced defaults
+together, reloads the preference cache, checks exact types/values and
+absence of an ID, writes the ID last and confirms all values again.
+Existing-install defaults and fallback semantics are unchanged.
+Any read/write failure or observed partial identity holds startup.
+Six new Dart tests cover ordering, silent write failure, type mismatch,
+existing data, observed concurrent ID and post-commit readback.
+Flutter/Android acceptance of this new change is pending. This is not
+atomic persistence, native-store recovery or cross-process exclusion;
+a complete preference-store erase or failure after ID persistence
+still needs separate recovery work. Signed beta.7/8 unchanged.

@@ -117,25 +117,48 @@ class Preferences {
       }
     }
     if (identity == StartupIdentity.fresh) {
-      await instance.setString(url, TrackingDefaults.serverUrl);
-      await instance.setString(accuracy, TrackingDefaults.accuracy);
-      await instance.setInt(interval, TrackingDefaults.interval);
-      await instance.setInt(distance, TrackingDefaults.distance);
-      await instance.setInt(heartbeat, TrackingDefaults.heartbeat);
-      await instance.setBool(wakelock, TrackingDefaults.wakeLock);
-      await instance.setBool(buffer, TrackingDefaults.buffer);
-      await instance.setBool(stopDetection, TrackingDefaults.stopDetection);
-      await instance.setBool(provisioningEligible, true);
-      await instance.setBool(locationCommandsAllowed, false);
-      // Write identity last: an interrupted first initialization must not
-      // look like a fully initialized existing installation.
       final newId = (Random.secure().nextInt(90000000) + 10000000).toString();
-      await instance.setString(id, newId);
-      await instance.reloadCache();
-      if (instance.get(id) != newId ||
-          instance.get(url) != TrackingDefaults.serverUrl) {
-        throw const StartupIdentityHold();
-      }
+      const defaults = <String, Object>{
+        url: TrackingDefaults.serverUrl,
+        accuracy: TrackingDefaults.accuracy,
+        interval: TrackingDefaults.interval,
+        distance: TrackingDefaults.distance,
+        heartbeat: TrackingDefaults.heartbeat,
+        wakelock: TrackingDefaults.wakeLock,
+        buffer: TrackingDefaults.buffer,
+        stopDetection: TrackingDefaults.stopDetection,
+        provisioningEligible: true,
+        locationCommandsAllowed: false,
+        adaptiveTracking: TrackingDefaults.adaptiveTracking,
+        syncMode: TrackingDefaults.syncMode,
+        syncBatchSize: TrackingDefaults.syncBatchSize,
+        syncBatchInterval: TrackingDefaults.syncBatchInterval,
+        heartbeatMaxAge: TrackingDefaults.heartbeatMaxAge,
+      };
+      await initializeFreshIdentity(
+        defaults: defaults,
+        idKey: id,
+        newId: newId,
+        write: (key, value) async {
+          switch (value) {
+            case String value:
+              await instance.setString(key, value);
+            case int value:
+              await instance.setInt(key, value);
+            case bool value:
+              await instance.setBool(key, value);
+            default:
+              throw const StartupIdentityHold();
+          }
+        },
+        readPersisted: () async {
+          await instance.reloadCache();
+          return {
+            for (final key in {...defaults.keys, id}) key: instance.get(key),
+          };
+        },
+      );
+      return;
     }
 
     // Enhanced defaults are also applied to upgrades from the upstream app.
