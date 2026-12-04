@@ -6,6 +6,7 @@ import 'package:shared_preferences_android/shared_preferences_android.dart';
 import 'package:traccar_client_sdk/traccar_client_sdk.dart';
 
 import 'tracking_defaults.dart';
+import 'startup_identity_guard.dart';
 
 class Preferences {
   static Future<void>? _initFuture;
@@ -83,6 +84,20 @@ class Preferences {
         },
       ),
     );
+    // Inspect before any normalization or default write. Appearance/help
+    // preferences alone do not identify an existing tracking configuration.
+    final identity = classifyStartupIdentity(
+      id: instance.get(id),
+      url: instance.get(url),
+      hasPriorConfiguration: {
+        accuracy, distance, interval, angle, heartbeat, buffer, wakelock,
+        stopDetection, preferPlatformProviders, password,
+        credentialRecordExpected, credentialVerifierExpected,
+        passwordRetryExpected, provisioningEligible, provisionedName,
+        locationCommandsAllowed, adaptiveTracking, syncMode, syncBatchSize,
+        syncBatchInterval, heartbeatMaxAge,
+      }.any((key) => instance.get(key) != null),
+    );
     if (Platform.isAndroid) {
       for (final key in {
         interval,
@@ -101,11 +116,7 @@ class Preferences {
         }
       }
     }
-    if (instance.getString(id) == null) {
-      await instance.setString(
-        id,
-        (Random.secure().nextInt(90000000) + 10000000).toString(),
-      );
+    if (identity == StartupIdentity.fresh) {
       await instance.setString(url, TrackingDefaults.serverUrl);
       await instance.setString(accuracy, TrackingDefaults.accuracy);
       await instance.setInt(interval, TrackingDefaults.interval);
@@ -116,6 +127,15 @@ class Preferences {
       await instance.setBool(stopDetection, TrackingDefaults.stopDetection);
       await instance.setBool(provisioningEligible, true);
       await instance.setBool(locationCommandsAllowed, false);
+      // Write identity last: an interrupted first initialization must not
+      // look like a fully initialized existing installation.
+      final newId = (Random.secure().nextInt(90000000) + 10000000).toString();
+      await instance.setString(id, newId);
+      await instance.reloadCache();
+      if (instance.get(id) != newId ||
+          instance.get(url) != TrackingDefaults.serverUrl) {
+        throw const StartupIdentityHold();
+      }
     }
 
     // Enhanced defaults are also applied to upgrades from the upstream app.

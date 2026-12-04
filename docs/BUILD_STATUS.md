@@ -900,3 +900,23 @@ for stale/missing/wrong-type and failed readback, ordering and cleanup.
 Source change only; Flutter test/Android CI not yet run on private.
 No atomic multi-process guarantee, queue quiescence or production claim.
 Original signed beta.7/8 remain unchanged.
+
+### Private Client: protect partial identity at startup
+
+Startup checks raw ID, URL and tracking/credential preference presence
+before Android legacy normalization or fresh defaults. A partial, blank
+or wrongly typed identity, or missing identity with existing configuration,
+holds startup and exposes the restricted recovery/Stop UI, rather than
+assigning a new device ID or overwriting the endpoint. Fresh installs
+write ID last and reload/read back identity. Existing valid non-empty
+identity retains existing legacy fallback behavior. Added three focused
+Dart tests; full Flutter/Android acceptance pending. This is a preference
+observation, not cross-store atomicity or a claim of native queue
+quiescence. A completely erased preference store with remaining native
+data cannot be distinguished by this classifier alone; interrupted fresh
+initialization deliberately holds rather than automatically repairs.
+
+CI 47171620563 at f19fe47: Flutter dependencies, Analyze and Test passed;
+debug APK build canceled; job conclusion FAILURE. GitHub check annotation
+reports hosted runner lost communication with server. No confirmed code
+failure from that build; retry exact reviewed Private head with limits.

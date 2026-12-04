@@ -61,7 +61,7 @@
   "enrollManualLabel": "Existing/manual configuration. Keep this identifier in your dashboard.",
   "enrollCopyId": "Copy device ID",
   "startupRecoveryTitle": "Configuration recovery required",
-  "startupRecoveryNotice": "Startup configuration is held because the local journal is pending or unavailable. Contact your administrator; do not clear app data. You can request Stop below. Existing tracking may still be active.",
+  "startupRecoveryNotice": "Startup configuration is held because the local journal or device identity is incomplete or unavailable. Contact your administrator; do not clear app data. You can request Stop below. Existing tracking may still be active.",
   "startupStopRequested": "Stop request completed. Tracking state has not been independently verified. Configuration recovery is still required.",
   "startupLoading": "Starting ZalGps…",
   "startupFailed": "ZalGps could not start. Close and reopen the app. Settings and queued positions have not been cleared.",

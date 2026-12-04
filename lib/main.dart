@@ -14,6 +14,7 @@ import 'package:traccar_client/quick_actions.dart';
 import 'configuration_import_dialog.dart';
 import 'config_journal_status.dart';
 import 'startup_configuration_gate.dart';
+import 'startup_identity_guard.dart';
 import 'startup_recovery_screen.dart';
 import 'admin_authorization.dart';
 import 'geolocation_service.dart';
@@ -54,7 +55,8 @@ class _StartupGateState extends State<StartupGate> {
           title: 'ZalGps',
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: snapshot.error is ConfigRecoveryHold
+          home: (snapshot.error is ConfigRecoveryHold ||
+                  snapshot.error is StartupIdentityHold)
               ? const StartupRecoveryScreen()
               : Scaffold(
             appBar: AppBar(title: const Text('ZalGps')),
