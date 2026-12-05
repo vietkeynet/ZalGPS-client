@@ -1045,3 +1045,16 @@ DB, no physical phone, no signing, no production network. The
 interrupted stage is never counted as a passing test. Exact new
 native CI still required; no claim for uncommitted queue transactions
 or power loss or signed APK upgrade.
+
+### G05 harness guard diagnostics
+
+47484130696 exact 9195543: split compile PASS, emulator boot/install
+PASS, G04 native 2/2 PASS again. G05 child script exited before stage
+evidence (parent line 153); exact failed guard unknown. Evidence
+15918491435/15918505981 archived checksummed at
+artifacts/client-G05-9195543-run47484130696.XVbt5A.
+Add named guard failures, bounded ADB calls and radio-state checks
+with explicit phase markers. Reassert airplane mode and disable
+Wi-Fi/mobile data only after verifying the sole disposable emulator.
+Require offline state before stage, force-stop and recovery; no
+relaxation of test assertions or device safety. Exact new CI pending.

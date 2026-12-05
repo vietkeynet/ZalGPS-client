@@ -1,7 +1,14 @@
 #!/usr/bin/env bash
 # Requires the already-booted fresh GitHub-hosted emulator from the queue gate.
 set -euo pipefail
-[[ "${GITHUB_ACTIONS:-}" == true && "${RUNNER_ENVIRONMENT:-}" == github-hosted ]]
+# Log the exact failing guard; never proceed after a failed check.
+fail_guard() { printf 'queue_process_death_guard=FAIL reason=%s\n' "$1" >&2; exit 1; }
+[[ "${GITHUB_ACTIONS:-}" == true ]] || fail_guard github_actions
+[[ "${RUNNER_ENVIRONMENT:-}" == github-hosted ]] || fail_guard hosted_runner
+[[ "${GITHUB_REPOSITORY_ID:-}" == 1482336739 ]] || fail_guard repository_id
+[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]] || fail_guard event
+[[ "${GITHUB_REF:-}" == refs/heads/feat/parallel-p1-p3 ]] || fail_guard branch
+[[ "$#" == 0 ]] || fail_guard argument_count
 cd "$(dirname "$0")/.."
 adb="${ANDROID_HOME:?}/platform-tools/adb"
 serial=emulator-5554
@@ -9,21 +16,43 @@ out="${RUNNER_TEMP:?}/zalgps-queue-evidence"
 package=org.traccar.client
 class=org.traccar.client.PositionQueueProcessDeathTest
 runner="$package.test/androidx.test.runner.AndroidJUnitRunner"
-[[ "${GITHUB_REPOSITORY_ID:-}" == 1482336739 ]]
-[[ "${GITHUB_EVENT_NAME:-}" == workflow_dispatch ]]
-[[ "${GITHUB_REF:-}" == refs/heads/feat/parallel-p1-p3 ]]
-[[ "$#" == 0 ]]
 stage_test=stageCommittedQueueAndHold
 recover_test=recoverCommittedQueueInNewProcess
 prefix=queue-process-death
 verify_flag=--queue-process-death
-assert_offline_emulator() {
-  [[ "$("$adb" devices | awk 'NR>1 && NF {print $1}')" == "$serial" ]]
-  [[ "$("$adb" -s "$serial" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
-  [[ "$("$adb" -s "$serial" shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
-  [[ "$("$adb" -s "$serial" shell settings get global wifi_on | tr -d '\r')" == 0 ]]
+mkdir -p "$out"
+trap 'printf "queue_process_death_error_line=%s exit=%s\n" "$LINENO" "$?" >&2' ERR
+assert_isolated_emulator() {
+  local devices qemu
+  devices="$(timeout 10 "$adb" devices | awk 'NR>1 && NF {print $1}')" || fail_guard adb_devices
+  [[ "$devices" == "$serial" ]] || fail_guard unexpected_device_list
+  qemu="$(timeout 10 "$adb" -s "$serial" shell getprop ro.kernel.qemu | tr -d '\r')" || fail_guard adb_qemu
+  [[ "$qemu" == 1 ]] || fail_guard non_emulator
 }
-assert_offline_emulator
+assert_offline_emulator() {
+  local phase="$1" airplane wifi deadline
+  assert_isolated_emulator
+  # Radio state can be transitional just after instrumentation teardown.
+  # Keep checking the actual state; do not treat a command exit as proof.
+  deadline=$((SECONDS + 20))
+  while :; do
+    assert_isolated_emulator
+    airplane="$(timeout 5 "$adb" -s "$serial" shell settings get global airplane_mode_on | tr -d '\r')" || fail_guard airplane_read
+    wifi="$(timeout 5 "$adb" -s "$serial" shell settings get global wifi_on | tr -d '\r')" || fail_guard wifi_read
+    printf 'queue_offline_check phase=%s airplane=%s wifi=%s\n' "$phase" "$airplane" "$wifi" | tee -a "$out/$prefix-guards.txt"
+    if [[ "$airplane" == 1 && "$wifi" == 0 ]]; then
+      return 0
+    fi
+    (( SECONDS < deadline )) || fail_guard offline_state
+    sleep 1
+  done
+}
+# Reassert offline mode only after confirming the sole disposable emulator.
+assert_isolated_emulator
+timeout 10 "$adb" -s "$serial" shell cmd connectivity airplane-mode enable
+timeout 10 "$adb" -s "$serial" shell svc wifi disable
+timeout 10 "$adb" -s "$serial" shell svc data disable
+assert_offline_emulator before_stage
 nonce="$(python3 -c 'import uuid; print(uuid.uuid4().hex)')"
 mkdir -p "$out"
 marker="files/test-queue-death-$nonce.ready"
@@ -50,7 +79,7 @@ done
 # Confirm the stage process is still alive before forcing it to stop.
 "$adb" -s "$serial" shell pidof "$package" | tr -d '\r' | tr ' ' '\n' | grep -Fx "$old_pid"
 printf 'staged_pid=%s\n' "$old_pid" | tee "$out/$prefix-host.txt"
-assert_offline_emulator
+assert_offline_emulator before_force_stop
 "$adb" -s "$serial" shell am force-stop "$package"
 deadline=$((SECONDS + 20))
 while "$adb" -s "$serial" shell pidof "$package" >/dev/null 2>&1; do
@@ -65,7 +94,7 @@ while kill -0 "$stage_pid" 2>/dev/null; do
   sleep 1
 done
 wait "$stage_pid" || true
-assert_offline_emulator
+assert_offline_emulator before_recover
 timeout 90 "$adb" -s "$serial" shell am instrument -w -r \
   -e class "$class#$recover_test" -e queueNonce "$nonce" -e queuePhase recover \
   "$runner" | tee "$out/$prefix-recover.txt"
