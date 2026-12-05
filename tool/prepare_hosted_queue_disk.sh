@@ -15,8 +15,11 @@ echo "stage=$1"
 df -h "$sdk" "$RUNNER_TEMP" "$GITHUB_WORKSPACE"
 free_kib() { df -Pk "$1" | awk 'NR==2 {print $4}'; }
 # Conservative minimums, not predictions of actual peak use.
-need=$((20 * 1024 * 1024))
-[[ "$1" != before-emulator ]] || need=$((12 * 1024 * 1024))
+# Build and emulator now use separate disposable runners. Compile already
+# succeeded with the previous unmodified hosted runner; 12 GiB is a
+# conservative starting gate, not a guarantee of peak consumption.
+need=$((12 * 1024 * 1024))
+[[ "$1" != before-emulator ]] || need=$((15 * 1024 * 1024))
 enough() {
   (( $(free_kib "$sdk") >= need && $(free_kib "$RUNNER_TEMP") >= need && $(free_kib "$GITHUB_WORKSPACE") >= need ))
 }

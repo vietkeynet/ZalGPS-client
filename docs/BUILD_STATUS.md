@@ -1008,3 +1008,18 @@ GitHub-hosted Linux runner if needed (20/12 GiB thresholds), and
 reuses existing usable SDK components to avoid unnecessary updates.
 No cleanup on self-hosted/Proxmox, no SDK gitlink changes, no test
 assertion changes. G04 HOLD until actual exact native transcript.
+
+### G04: separate compile and emulator runners
+
+47453859235 exact b40b69c FAIL at before-build disk gate: root 72G,
+available 12G initially, 18G after removing unused .NET; no remaining
+allowlisted toolchains to reclaim. Threshold 20 GiB blocked before
+compilation. Artifact 15903312512 retained and checksum verified at
+artifacts/client-native-queue-b40b69c-run47453859235.4peGed.
+Split focused lab into a compile-only hosted job and a fresh emulator
+job. Debug/test APKs passed privately via same-run artifact (one-day
+retention), exact SHA256, source SHA, run ID verified before install.
+No release APK, signing secrets or source repo exposure. Separate
+build/emulator evidence; minimums 12/15 GiB respectively, not measured
+peak guarantees. No destructive changes to project or internal hosts.
+G04 remains HOLD until exact emulator transcript PASS.
