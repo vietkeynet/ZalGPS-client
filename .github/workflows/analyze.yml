@@ -58,6 +58,8 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: python3 -m unittest discover -s tool -p "test_verify*.py" -q
+      - name: Reserve hosted runner disk space
+        run: ./tool/prepare_hosted_queue_disk.sh before-build
       - name: Build debug APK via Flutter
         timeout-minutes: 20
         run: |
@@ -73,6 +75,8 @@ jobs:
         run: |
           ./gradlew :app:assembleDebugAndroidTest --no-configuration-cache
           printf 'native_compile=PASS\n' >> "$RUNNER_TEMP/zalgps-queue-evidence/preflight.txt"
+      - name: Verify disk headroom for emulator
+        run: ./tool/prepare_hosted_queue_disk.sh before-emulator
       - name: Execute isolated queue tests
         timeout-minutes: 12
         run: ./tool/run_android_journal_tests.sh --position-queue-only

@@ -993,3 +993,18 @@ early failures retain diagnostic context. Total timeout 45 minutes,
 separate compile and emulator bounds. No weakening of queue assertions,
 no signing/publication, no physical device or SDK change. Exact new
 CI pending; no native queue PASS claim.
+
+### G04: hosted emulator storage gate
+
+47447969200 at 601d1bf: Python tools, Flutter debug APK and Android
+instrumentation compilation PASS. Emulator setup failed while
+extracting Android Emulator SDK: No space left on device. No actual
+queue tests ran. Evidence artifact 15901946120 downloaded, exact source
+and stage markers checked, checksummed at:
+artifacts/client-native-queue-601d1bf-run47447969200/final.VcZ5UN
+Focused workflow now checks disk headroom before build and emulator,
+reclaims only allowlisted unrelated toolchains on the disposable
+GitHub-hosted Linux runner if needed (20/12 GiB thresholds), and
+reuses existing usable SDK components to avoid unnecessary updates.
+No cleanup on self-hosted/Proxmox, no SDK gitlink changes, no test
+assertion changes. G04 HOLD until actual exact native transcript.

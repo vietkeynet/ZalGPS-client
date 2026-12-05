@@ -44,7 +44,25 @@ if [[ ! -x "$sdkmanager_bin" ]]; then
   exit 1
 fi
 echo "Android SDK: $sdk"
-"$sdkmanager_bin" --sdk_root="$sdk" --install platform-tools emulator "$image"
+# Reuse complete installed SDK components instead of forcing their update.
+# In particular, sdkmanager may replace a usable emulator with a newer
+# large download even when the existing version is sufficient for the lab.
+if [[ "$queue_only" == true ]]; then
+  packages=()
+  [[ -x "$sdk/platform-tools/adb" ]] || packages+=(platform-tools)
+  [[ -x "$sdk/emulator/emulator" ]] || packages+=(emulator)
+  image_dir="$sdk/system-images/android-35/google_apis/x86_64"
+  if [[ ! -s "$image_dir/system.img" || ! -s "$image_dir/package.xml" ]]; then
+    packages+=("$image")
+  fi
+  df -h "$sdk" "$RUNNER_TEMP"
+  if (( ${#packages[@]} )); then
+    "$sdkmanager_bin" --sdk_root="$sdk" --install "${packages[@]}"
+  fi
+  df -h "$sdk" "$RUNNER_TEMP"
+else
+  "$sdkmanager_bin" --sdk_root="$sdk" --install platform-tools emulator "$image"
+fi
 adb="$sdk/platform-tools/adb"
 avdmanager_bin="$(dirname "$sdkmanager_bin")/avdmanager"
 [[ -x "$adb" && -x "$avdmanager_bin" ]]
