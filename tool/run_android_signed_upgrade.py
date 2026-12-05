@@ -114,40 +114,59 @@ def run(pair=PAIRS, *, credential_check=False):
         if serials != [SERIAL] or device("shell", "getprop", "ro.kernel.qemu", timeout=timeout()) != "1":
             raise RuntimeError("Not the disposable emulator")
 
-    def offline():
-        deadline = time.monotonic() + 30
-        while True:
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise RuntimeError("Offline guard failed")
-            isolated(deadline=deadline)
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise RuntimeError("Offline guard failed")
-            airplane = device("shell", "settings", "get", "global", "airplane_mode_on",
-                              timeout=remaining) == "1"
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise RuntimeError("Offline guard failed")
-            wifi = device("shell", "settings", "get", "global", "wifi_on",
-                          timeout=remaining) == "0"
-            log(f"offline_diagnostic airplane_mode={airplane} wifi_disabled={wifi}")
-            if time.monotonic() >= deadline:
-                raise RuntimeError("Offline guard failed")
-            if airplane and wifi:
-                return
-            remaining = deadline - time.monotonic()
-            if remaining <= 0:
-                raise RuntimeError("Offline guard failed")
-            time.sleep(min(2, remaining))
+    def require_uninstalled():
+        isolated()
+        if "package:" + PACKAGE in device("shell", "pm", "list", "packages").splitlines():
+            raise RuntimeError("Package unexpectedly installed before lab")
 
-    isolated()
+    def offline(*, prepare=False):
+        # Only the empty disposable emulator may have its radios reasserted.
+        # After installing the tracker, any observed drift fails closed.
+        deadline = time.monotonic() + 40
+        stable = 0
+
+        def remaining():
+            value = deadline - time.monotonic()
+            if value <= 0:
+                raise RuntimeError("Offline guard failed")
+            return value
+
+        while True:
+            isolated(deadline=deadline)
+            if prepare:
+                require_uninstalled()
+            airplane = device("shell", "settings", "get", "global", "airplane_mode_on",
+                              timeout=remaining()) == "1"
+            wifi = device("shell", "settings", "get", "global", "wifi_on",
+                          timeout=remaining()) == "0"
+            log(f"offline_diagnostic airplane_mode={airplane} wifi_disabled={wifi}")
+            if airplane and wifi:
+                stable += 1
+                if stable >= (3 if prepare else 1):
+                    return
+            elif prepare:
+                stable = 0
+                # Android may restore Wi-Fi during first boot. Correct only
+                # before any app installation and observe stable readback.
+                require_uninstalled()
+                device("shell", "cmd", "connectivity", "airplane-mode", "enable",
+                       timeout=remaining())
+                device("shell", "svc", "wifi", "disable", timeout=remaining())
+                device("shell", "svc", "data", "disable", timeout=remaining())
+                log("offline_preinstall_reasserted=true")
+            else:
+                # Do not continue UI operations if isolation was lost.
+                # The sole emulator was checked above; stop only its app.
+                isolated(deadline=deadline)
+                device("shell", "am", "force-stop", PACKAGE, timeout=remaining())
+                raise RuntimeError("Offline guard failed after installation boundary")
+            time.sleep(min(2, remaining()))
+
+    require_uninstalled()
     device("shell", "cmd", "connectivity", "airplane-mode", "enable")
     device("shell", "svc", "wifi", "disable")
     device("shell", "svc", "data", "disable")
-    offline()
-    if "package:" + PACKAGE in device("shell", "pm", "list", "packages").splitlines():
-        raise RuntimeError("Package unexpectedly installed before lab")
+    offline(prepare=True)
     log("fresh_offline_emulator=true")
 
     paths = []
@@ -173,6 +192,7 @@ def run(pair=PAIRS, *, credential_check=False):
         return tuple(sorted(set(installed)))
 
     def tree():
+        offline()
         path = "/sdcard/zalgps-upgrade-ui.xml"
         device("shell", "rm", "-f", path)
         device("shell", "uiautomator", "dump", path, timeout=20)
@@ -287,9 +307,13 @@ def run(pair=PAIRS, *, credential_check=False):
             values.append(observed[1])
         return tuple(values)
 
-    offline()
+    # Signature verification may take long enough for first-boot radio
+    # restoration. Settle and verify again immediately before installation.
+    offline(prepare=True)
+    log("offline_preinstall_stable=PASS")
     if device("install", paths[0], timeout=90).splitlines()[-1:] != ["Success"]:
         raise RuntimeError("Baseline install failed")
+    offline()
     first_install = package_observation(pair[0][3])
     device("shell", "pm", "revoke", PACKAGE, "android.permission.POST_NOTIFICATIONS")
     device("shell", "pm", "set-permission-flags", PACKAGE,
@@ -352,6 +376,7 @@ def run(pair=PAIRS, *, credential_check=False):
     offline()
     if device("install", "-r", paths[1], timeout=90).splitlines()[-1:] != ["Success"]:
         raise RuntimeError("Signed in-place upgrade failed")
+    offline()
     if package_observation(pair[1][3]) != first_install:
         raise RuntimeError("First install time changed")
     log("in_place_upgrade_and_install_time=PASS")

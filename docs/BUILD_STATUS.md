@@ -1083,3 +1083,21 @@ No new signing keys or publication. Actual GPS queue across APK
 upgrade remains NOT VERIFIED; this old signed pair does not contain
 the latest private code. Cross-repo token access and native lab
 execution not yet verified. Release stays HOLD.
+
+### G06: historical APK fetch PASS; offline preparation correction
+
+47500346038 exact c621c54: private read-only cross-repo artifact fetch
+PASS, both pinned APK bytes, original signer, package/version PASS.
+Emulator boot PASS; Wi-Fi restored itself after the first offline
+check and before baseline install; lab stopped without upgrading.
+Evidence 15924168007 archived with checksums at
+artifacts/client-G06-c621c54-run47500346038.vqZUZP.
+Require the package to be absent before reasserting radio state,
+observe three consecutive offline readings before installation,
+and repeat that preparation after APK signature verification.
+After installation boundary, observed isolation loss stops the
+sole disposable emulator's app and fails; no reassert-and-continue.
+Check offline before reading UI and immediately after both installs.
+No change to credential assertions, APK pins or signing material.
+Radio settings are observations, not proof of continuous network
+isolation. Actual signed upgrade and password migration still pending.
