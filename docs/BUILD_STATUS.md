@@ -1058,3 +1058,28 @@ with explicit phase markers. Reassert airplane mode and disable
 Wi-Fi/mobile data only after verifying the sole disposable emulator.
 Require offline state before stage, force-stop and recovery; no
 relaxation of test assertions or device safety. Exact new CI pending.
+
+### G05 accepted; G06 private immutable credential upgrade lab
+
+Exact ac6ee1d run 47489357116 SUCCESS, both runner APK hashes and
+G04 transcript verified independently. G05 stage PID 3222 stopped,
+three offline checks PASS, interrupted stage not counted as a pass,
+new-process committed FIFO recovery 1/1 PASS. All 3 native tests
+passed; evidence and verifier archived with checksums:
+artifacts/client-G05-accepted-ac6ee1d-run47489357116.jBdmnI
+Artifact IDs 15920059078, 15919638942, 15920615316.
+G05 PASS only for committed synthetic queue rows after Android
+force-stop, not power loss, uncommitted transactions or signed upgrade.
+
+G06 adds private manual signed_upgrade_only lab (exclusive of queue
+mode), on disposable hosted runner only. Legacy public source is
+read-only and exact immutable repo ID 1373792897, beta7 and beta8
+run/attempt/commit/artifact IDs, APK SHA256 and sizes pinned. It uses
+only the private workflow's read-only GitHub token; cross-repo artifact
+access must succeed or stop. The existing signed upgrade harness
+independently verifies the signer, package and version, then exercises
+the baseline credential, wrong/valid credentials and in-place upgrade.
+No new signing keys or publication. Actual GPS queue across APK
+upgrade remains NOT VERIFIED; this old signed pair does not contain
+the latest private code. Cross-repo token access and native lab
+execution not yet verified. Release stays HOLD.

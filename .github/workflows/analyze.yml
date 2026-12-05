@@ -7,6 +7,10 @@ on:
         description: Run only the isolated Android queue persistence lab
         type: boolean
         default: false
+      signed_upgrade_only:
+        description: Run immutable beta7 to beta8 credential upgrade lab
+        type: boolean
+        default: false
   push:
     branches: [ main ]
   pull_request:
@@ -16,7 +20,7 @@ permissions:
 
 jobs:
   analyze:
-    if: github.event_name != 'workflow_dispatch' || !inputs.native_queue_only
+    if: github.event_name != 'workflow_dispatch' || (!inputs.native_queue_only && !inputs.signed_upgrade_only)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,7 +40,7 @@ jobs:
       - run: flutter build apk --debug
 
   native-queue-build:
-    if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.native_queue_only && github.ref == 'refs/heads/feat/parallel-p1-p3'
+    if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.native_queue_only && !inputs.signed_upgrade_only && github.ref == 'refs/heads/feat/parallel-p1-p3'
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -105,7 +109,7 @@ jobs:
 
   native-queue:
     needs: native-queue-build
-    if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.native_queue_only && github.ref == 'refs/heads/feat/parallel-p1-p3'
+    if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.native_queue_only && !inputs.signed_upgrade_only && github.ref == 'refs/heads/feat/parallel-p1-p3'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -154,3 +158,56 @@ jobs:
           path: ${{ runner.temp }}/zalgps-queue-evidence/
           if-no-files-found: error
           retention-days: 14
+
+  reject-conflicting-labs:
+    if: github.event_name == 'workflow_dispatch' && inputs.native_queue_only && inputs.signed_upgrade_only
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: exit 1
+
+  private-signed-upgrade:
+    if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.signed_upgrade_only && !inputs.native_queue_only && github.ref == 'refs/heads/feat/parallel-p1-p3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Initialize signed lab evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/zalgps-upgrade-evidence"
+          printf 'source_sha=%s\nrepository_id=%s\nrun_id=%s\nmode=beta7-beta8-credential\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY_ID" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/zalgps-upgrade-evidence/preflight.txt"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Reserve hosted runner disk for signed lab
+        run: ./tool/prepare_hosted_queue_disk.sh before-emulator
+      - name: Fetch only pinned legacy signed inputs (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tool/fetch_private_upgrade_inputs.sh
+      - name: Run isolated same-key credential upgrade
+        timeout-minutes: 20
+        env:
+          ZALGPS_UPGRADE_PAIR: beta7-beta8
+          ZALGPS_UPGRADE_CREDENTIAL_CHECK: 'true'
+        run: ./tool/run_android_journal_tests.sh --upgrade-pair
+      - name: Include disk evidence
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/zalgps-queue-evidence/disk-space.log"; then
+            cp "$RUNNER_TEMP/zalgps-queue-evidence/disk-space.log" "$RUNNER_TEMP/zalgps-upgrade-evidence/disk-space.log"
+          fi
+      - name: Upload private signed lab evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalgps-private-signed-upgrade-evidence
+          path: ${{ runner.temp }}/zalgps-upgrade-evidence/
+          if-no-files-found: error
+          retention-days: 30

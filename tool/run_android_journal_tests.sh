@@ -47,7 +47,7 @@ echo "Android SDK: $sdk"
 # Reuse complete installed SDK components instead of forcing their update.
 # In particular, sdkmanager may replace a usable emulator with a newer
 # large download even when the existing version is sufficient for the lab.
-if [[ "$queue_only" == true ]]; then
+if [[ "$queue_only" == true || "$upgrade_pair" == true ]]; then
   packages=()
   [[ -x "$sdk/platform-tools/adb" ]] || packages+=(platform-tools)
   [[ -x "$sdk/emulator/emulator" ]] || packages+=(emulator)
