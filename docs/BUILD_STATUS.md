@@ -1101,3 +1101,31 @@ Check offline before reading UI and immediately after both installs.
 No change to credential assertions, APK pins or signing material.
 Radio settings are observations, not proof of continuous network
 isolation. Actual signed upgrade and password migration still pending.
+
+### G06 historical upgrade accepted; G07 signing gate
+
+Exact 00f57cb run 47539718968 SUCCESS. Independently verified artifact
+15941570468 and ordered evidence of original signer, beta7 credential
+before restart, wrong/valid authentication, in-place beta7→beta8
+upgrade with unchanged firstInstallTime, ID/URL/accuracy/distance/
+heartbeat preserved, wrong password denied and protected fields hidden,
+original password accepted and preserved after restart. Archive:
+artifacts/client-G06-historical-accepted-00f57cb-run47539718968.Fsj0W7
+G06 historical configuration/credential UI PASS; GPS migration across
+signed APKs, secure-store internals and latest private APK NOT VERIFIED.
+
+G07 BLOCKED: metadata confirms all four original signing secret names
+exist in legacy minhtuancn/traccar-client, none in private
+vietkeynet/ZalGPS-client. GitHub does not expose secret values; no
+attempt to extract them or generate a substitute key. Owner must use
+original keystore and passwords from authorized backup, configure
+four secrets directly in private repo Actions settings, never chat.
+Existing development pubspec is beta.6+164; historical signed beta.8
+is +166. Require future signing candidate >= beta.9+167 within 10.2.0
+series. Do not bump the development version or create signing branch
+until prerequisites are met. Disabled Beta Release workflow now
+manual-only, read-only contents, no persistent checkout credential,
+early secret presence guard and original certificate check before
+signed Flutter build. Publication step remains disabled. Full signing
+CI/emulator capacity and actual signed upgrade still NOT VERIFIED.
+No release, no old repo writes or deletion.
