@@ -1129,3 +1129,19 @@ early secret presence guard and original certificate check before
 signed Flutter build. Publication step remains disabled. Full signing
 CI/emulator capacity and actual signed upgrade still NOT VERIFIED.
 No release, no old repo writes or deletion.
+
+### P0 legacy numeric migration hardening while G07 is blocked
+
+G07 still has no private signing secrets; do not generate a substitute
+key or start a signing branch. Harden Android startup migration:
+replace int.tryParse(... ) ?? 0 with a fail-closed two-phase plan.
+Validate every legacy decimal numeric field before any write; preserve
+valid integers (including zero) and absent fields. Malformed strings,
+overflow or unexpected types hold startup before SDK initialization.
+Reload persisted snapshot (numeric fields plus identity) before each
+write and confirm exact typed readback after it. Existing recovery
+screen remains available. No range policy changes or arbitrary bounds.
+Eight Dart tests added; hosted Flutter CI required. Not atomic against
+concurrent native writes or power loss; a successful partial type
+normalization may remain and is safe to retry. G06 historical proof
+does not establish latest private release migration. No version bump.

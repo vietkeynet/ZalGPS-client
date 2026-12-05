@@ -7,6 +7,7 @@ import 'package:traccar_client_sdk/traccar_client_sdk.dart';
 
 import 'tracking_defaults.dart';
 import 'startup_identity_guard.dart';
+import 'legacy_integer_migration.dart';
 
 class Preferences {
   static Future<void>? _initFuture;
@@ -98,23 +99,27 @@ class Preferences {
         syncBatchInterval, heartbeatMaxAge,
       }.any((key) => instance.get(key) != null),
     );
-    if (Platform.isAndroid) {
-      for (final key in {
-        interval,
-        distance,
-        angle,
-        heartbeat,
-        syncBatchSize,
-        syncBatchInterval,
-        heartbeatMaxAge,
-      }) {
-        if (instance.get(key) is String) {
-          await instance.setInt(
-            key,
-            int.tryParse(instance.getString(key) ?? '') ?? 0,
-          );
-        }
-      }
+    if (Platform.isAndroid && identity == StartupIdentity.existing) {
+      const numericKeys = {
+        interval, distance, angle, heartbeat,
+        syncBatchSize, syncBatchInterval, heartbeatMaxAge,
+      };
+      await normalizeLegacyIntegers(
+        keys: numericKeys,
+        readPersisted: () async {
+          await instance.reloadCache();
+          final snapshot = {
+            for (final key in {...numericKeys, id, url}) key: instance.get(key),
+          };
+          if (snapshot[id] is! String || snapshot[url] is! String ||
+              (snapshot[id] as String).trim().isEmpty ||
+              (snapshot[url] as String).trim().isEmpty) {
+            throw const StartupIdentityHold();
+          }
+          return snapshot;
+        },
+        write: (key, value) => instance.setInt(key, value),
+      );
     }
     if (identity == StartupIdentity.fresh) {
       final newId = (Random.secure().nextInt(90000000) + 10000000).toString();
