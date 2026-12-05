@@ -3,7 +3,7 @@ import unittest
 from verify_android_journal_result import (
     CLASS, EXPECTED, PROCESS_CLASS, PROCESS_EXPECTED, verify,
     INSERT_EXPECTED, DISCARD_EXPECTED, POLICY_CLASS, POLICY_EXPECTED,
-    QUEUE_CLASS, QUEUE_EXPECTED,
+    QUEUE_CLASS, QUEUE_EXPECTED, QUEUE_PROCESS_CLASS, QUEUE_PROCESS_EXPECTED,
 )
 
 
@@ -123,3 +123,23 @@ class QueueResultTests(unittest.TestCase):
                     result.replace(QUEUE_CLASS, CLASS, 1)):
             with self.assertRaises(ValueError):
                 verify(bad, QUEUE_CLASS, QUEUE_EXPECTED)
+
+class QueueProcessDeathResultTests(unittest.TestCase):
+    def test_only_new_process_recovery_passes(self):
+        name = "recoverCommittedQueueInNewProcess"
+        lines = []
+        for code in (1, 0):
+            lines.extend([
+                f"INSTRUMENTATION_STATUS: class={QUEUE_PROCESS_CLASS}",
+                f"INSTRUMENTATION_STATUS: test={name}",
+                f"INSTRUMENTATION_STATUS_CODE: {code}",
+            ])
+        result = "\n".join(lines + ["OK (1 test)", "INSTRUMENTATION_CODE: -1"])
+        verify(result, QUEUE_PROCESS_CLASS, QUEUE_PROCESS_EXPECTED)
+        for bad in (
+            result.replace(name, "stageCommittedQueueAndHold"),
+            result.replace("STATUS_CODE: 0", "STATUS_CODE: -3"),
+            result.replace("OK (1 test)", "OK (0 tests)"),
+        ):
+            with self.assertRaises(ValueError):
+                verify(bad, QUEUE_PROCESS_CLASS, QUEUE_PROCESS_EXPECTED)

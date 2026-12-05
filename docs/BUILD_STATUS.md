@@ -1023,3 +1023,25 @@ No release APK, signing secrets or source repo exposure. Separate
 build/emulator evidence; minimums 12/15 GiB respectively, not measured
 peak guarantees. No destructive changes to project or internal hosts.
 G04 remains HOLD until exact emulator transcript PASS.
+
+### G04 accepted; G05 committed queue process-death lab
+
+Exact 2921e7b run 47480753828 SUCCESS across separate hosted runners.
+Independent evidence verifier rehashed both APKs, matched repo ID,
+run/source SHA, both runner checksums, disk gates and exact native
+transcript: 2/2 PASS (committedRowsSurviveDriverReopen and
+duplicatePositionsRemainIndependentFifoRows). Evidence artifact IDs
+15916223978, 15916223326, 15915874595; archived checksummed on shared500:
+artifacts/client-G04-accepted-2921e7b-run47480753828.RLYFCr.
+G04 PASS for synthetic SDK SQLite queue only, not a signed upgrade.
+
+G05 adds a separate synthetic database, commits three rows including
+a duplicate, publishes fsynced readiness with stage PID while driver
+remains open, confirms live PID, force-stops the disposable debug app,
+confirms process exit and requires a different PID on recovery.
+Recovery checks exact FIFO rows, drains and reopens empty. Host checks
+offline isolated emulator before stage/stop/recovery. No real tracker
+DB, no physical phone, no signing, no production network. The
+interrupted stage is never counted as a passing test. Exact new
+native CI still required; no claim for uncommitted queue transactions
+or power loss or signed APK upgrade.

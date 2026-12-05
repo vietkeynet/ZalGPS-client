@@ -150,6 +150,7 @@ if [[ "$queue_only" == true ]]; then
     | tee "$out/position-queue-instrumentation.txt"
   python3 tool/verify_android_journal_result.py --position-queue "$out/position-queue-instrumentation.txt"
   echo 'isolated_position_queue=PASS'
+  ./tool/run_android_queue_process_death.sh
   exit 0
 fi
 mapfile -t test_apks < <(find build/app/outputs/apk/androidTest -type f -name '*.apk')
