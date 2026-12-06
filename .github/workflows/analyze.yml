@@ -19,13 +19,15 @@ permissions:
   contents: read
 
 jobs:
-  analyze:
+  flutter-tests:
     if: github.event_name != 'workflow_dispatch' || (!inputs.native_queue_only && !inputs.signed_upgrade_only)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -37,7 +39,70 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --debug
+
+  debug-build:
+    needs: flutter-tests
+    if: github.event_name != 'workflow_dispatch' || (!inputs.native_queue_only && !inputs.signed_upgrade_only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Initialize debug build evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/zalgps-debug-evidence"
+          printf 'source_sha=%s\nrepository_id=%s\nrun_id=%s\nmode=debug_build\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY_ID" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/zalgps-debug-evidence/preflight.txt"
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Reserve private hosted runner disk space
+        if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/parallel-p1-p3'
+        run: ./tool/prepare_hosted_queue_disk.sh before-build
+      - name: Record build resources
+        run: |
+          { df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP" "$ANDROID_HOME"; free -h; } | tee "$RUNNER_TEMP/zalgps-debug-evidence/resources.txt"
+      - name: Build debug APK
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter build apk --debug
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          test -s "$apk"
+          sha256sum "$apk" > "$RUNNER_TEMP/zalgps-debug-evidence/apk.sha256"
+          printf 'debug_build=PASS\n' >> "$RUNNER_TEMP/zalgps-debug-evidence/preflight.txt"
+      - name: Upload debug build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalgps-debug-build-evidence
+          path: ${{ runner.temp }}/zalgps-debug-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Preserve the existing analyze check name as a fail-closed aggregate.
+  # A failed/skipped dependency must not accidentally satisfy a required check.
+  analyze:
+    needs: [flutter-tests, debug-build]
+    if: always() && (github.event_name != 'workflow_dispatch' || (!inputs.native_queue_only && !inputs.signed_upgrade_only))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both Flutter tests and debug build
+        env:
+          TEST_RESULT: ${{ needs.flutter-tests.result }}
+          BUILD_RESULT: ${{ needs.debug-build.result }}
+        run: |
+          printf 'flutter_tests=%s\ndebug_build=%s\n' "$TEST_RESULT" "$BUILD_RESULT"
+          [[ "$TEST_RESULT" == success && "$BUILD_RESULT" == success ]]
 
   native-queue-build:
     if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.native_queue_only && !inputs.signed_upgrade_only && github.ref == 'refs/heads/feat/parallel-p1-p3'

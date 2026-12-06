@@ -1145,3 +1145,23 @@ Eight Dart tests added; hosted Flutter CI required. Not atomic against
 concurrent native writes or power loss; a successful partial type
 normalization may remain and is safe to retry. G06 historical proof
 does not establish latest private release migration. No version bump.
+
+### Current Private Flutter CI: separate test and build runners
+
+47581974761 exact 7df1082: Flutter analyze and Flutter test steps
+SUCCESS (including the suite with the 8 new migration tests); APK
+debug build did not finish. GitHub annotation explicitly reports
+"The hosted runner lost communication with the server." Build log
+not available (log not found); root cause beyond loss of communication
+is unknown, not a confirmed compiler or storage error. Archived
+metadata/checksums:
+artifacts/client-flutter-7df1082-run47581974761.IWp1Gx.
+Split normal Flutter checks into test and debug-build jobs on fresh
+hosted runners, retain original analyze check as an always-evaluated
+aggregate requiring both success. Build depends on successful tests,
+logs initial resources and APK SHA256, uploads evidence only (not
+APK). Existing guarded private manual disk preflight reused; no
+cleanup on internal hosts or ordinary PRs. Native queue and signed
+upgrade modes unchanged. Latest split CI not yet verified; G07
+still blocked by absent original signing secrets. No signing/version
+changes or publication.
