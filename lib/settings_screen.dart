@@ -378,7 +378,7 @@ class _SettingsContentState extends State<_SettingsContent> {
           IconButton(
             icon: const Icon(Icons.qr_code_scanner),
             onPressed: () async {
-              if (!await _ensureAuthorization() || !mounted) return;
+              if (!await _ensureAuthorization() || !context.mounted) return;
               await Navigator.push(
                 context,
                 MaterialPageRoute(allowSnapshotting: false, builder: (_) => const QrCodeScreen()),

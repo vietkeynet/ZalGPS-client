@@ -1187,3 +1187,24 @@ new Dart tests, exact hosted CI still needed. No atomic transaction,
 no cross-process locking, no protection against an unobserved race
 between check and write, and no new numeric range policy. No change to
 APK version/signing or release workflow state.
+
+### Upgrade defaults tests PASS; Maven Central 429 and UI lifecycle
+
+47594899774 at 709c762: all seven upgrade-default tests PASS in
+Flutter CI log; analyze/test job SUCCESS. Debug build failed resolving
+Kotlin dependencies (Maven Central HTTP 429, two Flutter attempts);
+resources before build 18 GiB disk, 6.8 GiB available RAM. Aggregate
+correctly failed. Evidence artifact 15964487009, archived checksums:
+artifacts/client-flutter-709c762-run47594899774.Cy3RFs.
+Normal debug build now retries only explicit Maven Central HTTP 429
+dependency resolution, up to three outer attempts with 30/60s backoff.
+Compiler errors and ambiguous failures stop; all attempt logs retained.
+No mirror or dependency version changes, no retry of signing jobs.
+Five fake-command tests exercise recovery, exhaustion, compilation
+failure, mixed failure and HTTP 403. Hosted retry path still unverified.
+Address five use_build_context_synchronously infos in password service
+and settings: guard context mounted and authorization generation
+before post-await notices; QR navigation checks its own context.
+No change to authentication acceptance, retry accounting or scopes.
+Previous analyzer had 48 infos; exact new CI required. G07 remains
+blocked; no signing or release changes.

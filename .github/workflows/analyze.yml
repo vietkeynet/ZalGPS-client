@@ -74,7 +74,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          flutter build apk --debug
+          ./tool/build_debug_with_retry.sh "$RUNNER_TEMP/zalgps-debug-evidence"
           apk=build/app/outputs/flutter-apk/app-debug.apk
           test -s "$apk"
           sha256sum "$apk" > "$RUNNER_TEMP/zalgps-debug-evidence/apk.sha256"

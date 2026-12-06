@@ -148,7 +148,9 @@ class PasswordService {
       if (!context.mounted || generation != _authorization.generation) return false;
       if (stored == null || stored.disabled) return true;
       if (await _limiter.blocked()) {
-        _notice(context, strings.securityRetryLater);
+        if (context.mounted && generation == _authorization.generation) {
+          _notice(context, strings.securityRetryLater);
+        }
         return false;
       }
       if (!context.mounted || generation != _authorization.generation) return false;
@@ -180,7 +182,9 @@ class PasswordService {
       if (submitted == null || !context.mounted ||
           generation != _authorization.generation) return false;
       if (!await _limiter.reserve()) {
-        _notice(context, strings.securityRetryLater);
+        if (context.mounted && generation == _authorization.generation) {
+          _notice(context, strings.securityRetryLater);
+        }
         return false;
       }
       if (!context.mounted || generation != _authorization.generation) return false;
@@ -188,13 +192,17 @@ class PasswordService {
       if (!context.mounted || generation != _authorization.generation) return false;
       if (!matched) {
         final blocked = await _limiter.blocked();
-        _notice(context, blocked ? strings.securityRetryLater : strings.passwordError);
+        if (context.mounted && generation == _authorization.generation) {
+          _notice(context, blocked ? strings.securityRetryLater : strings.passwordError);
+        }
         return false;
       }
       await _limiter.succeeded();
       return context.mounted && generation == _authorization.generation;
     } catch (_) {
-      _notice(context, strings.securityUnavailable);
+      if (context.mounted && generation == _authorization.generation) {
+        _notice(context, strings.securityUnavailable);
+      }
       return false;
     } finally {
       _busy = false;
