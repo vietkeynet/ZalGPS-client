@@ -71,11 +71,13 @@ Future<bool> _reviewAndApply(BuildContext context,
     await ConfigurationService.applyReviewedImport(review, grant: grant);
     return true;
   } catch (error) {
-    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(error is ConfigurationPolicyDenied
-        ? strings.policyEditDenied : error is ConfigRecoveryHold
-            ? strings.configRecoveryHold : strings.importRejected)),
-    );
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error is ConfigurationPolicyDenied
+          ? strings.policyEditDenied : error is ConfigRecoveryHold
+              ? strings.configRecoveryHold : strings.importRejected)),
+      );
+    }
     return false;
   } finally {
     PasswordService.revoke(grant);

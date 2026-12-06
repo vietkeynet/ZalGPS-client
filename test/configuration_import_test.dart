@@ -12,7 +12,7 @@ void main() {
     expect(() => values['interval'] = 60, throwsUnsupportedError);
   });
   test('existing destination may be repeated but never changed', () {
-    expect(parse('${server}?interval=30&id=test-device'), {'interval': 30});
+    expect(parse('$server?interval=30&id=test-device'), {'interval': 30});
     expect(parse('org.traccar.client://config?interval=30&url=${Uri.encodeComponent(server)}'), {'interval': 30});
     for (final input in [
       'https://foreign.invalid/?interval=30',

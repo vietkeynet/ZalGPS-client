@@ -81,11 +81,13 @@ class _StatusScreenState extends State<StatusScreen> {
         });
       });
     } catch (_) {
-      if (mounted) setState(() {
-        _refreshFailed = true;
-        _journalStatus = ConfigJournalStatus.unknown;
-        _consistency = ConfigConsistencyStatus.unknown;
-      });
+      if (mounted) {
+        setState(() {
+          _refreshFailed = true;
+          _journalStatus = ConfigJournalStatus.unknown;
+          _consistency = ConfigConsistencyStatus.unknown;
+        });
+      }
     } finally {
       _finishOperation();
     }

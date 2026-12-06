@@ -420,14 +420,18 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
         await UpdateService.discard();
       }
     } on PlatformException catch (error) {
-      if (mounted) messengerKey.currentState?.showSnackBar(
-        SnackBar(content: Text(error.code == 'install_permission'
-            ? strings.updatePermission : strings.updateFailed)),
-      );
+      if (mounted) {
+        messengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(error.code == 'install_permission'
+              ? strings.updatePermission : strings.updateFailed)),
+        );
+      }
     } catch (_) {
-      if (mounted) messengerKey.currentState?.showSnackBar(
-        SnackBar(content: Text(strings.updateFailed)),
-      );
+      if (mounted) {
+        messengerKey.currentState?.showSnackBar(
+          SnackBar(content: Text(strings.updateFailed)),
+        );
+      }
     } finally {
       if (mounted) setState(() => _checkingUpdate = false);
     }

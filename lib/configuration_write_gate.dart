@@ -26,7 +26,7 @@ class ConfigurationWriteGate {
       }
       return operation();
     }).whenComplete(() => _pending--);
-    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    _tail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return result;
   }
 
@@ -64,7 +64,7 @@ class ConfigurationWriteGate {
     _pendingStops++;
     final result = _stopTail.then((_) => operation())
         .whenComplete(() => _pendingStops--);
-    _stopTail = result.then<void>((_) {}, onError: (Object _, StackTrace __) {});
+    _stopTail = result.then<void>((_) {}, onError: (Object _, StackTrace _) {});
     return result;
   }
 }

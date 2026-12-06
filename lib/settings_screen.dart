@@ -226,9 +226,11 @@ class _SettingsContentState extends State<_SettingsContent> {
         try {
           await PasswordService.setPassword(entered, grant: grant);
         } catch (_) {
-          if (mounted) ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppLocalizations.of(context)!.securityUnavailable)),
-          );
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(content: Text(AppLocalizations.of(context)!.securityUnavailable)),
+            );
+          }
         }
       }
     } finally {

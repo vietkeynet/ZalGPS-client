@@ -15,7 +15,9 @@ class ConfigurationImport {
   }) {
     const invalid = FormatException('Invalid configuration import');
     if (uri.toString().length > 2048 || uri.hasFragment ||
-        uri.userInfo.isNotEmpty || !uri.hasQuery) throw invalid;
+        uri.userInfo.isNotEmpty || !uri.hasQuery) {
+      throw invalid;
+    }
     final custom = uri.scheme == 'org.traccar.client' &&
         uri.host == 'config' && !uri.hasPort &&
         (uri.path.isEmpty || uri.path == '/');

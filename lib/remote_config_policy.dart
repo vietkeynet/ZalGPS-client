@@ -22,7 +22,9 @@ class RemoteConfigPolicy {
     final settings = payload['settings'];
     if (revision is! int || revision <= currentRevision ||
         revision > 9007199254740991 || settings is! Map<String, dynamic> ||
-        settings.isEmpty) throw invalid;
+        settings.isEmpty) {
+      throw invalid;
+    }
     final result = <String, Object>{};
     for (final entry in settings.entries) {
       final value = entry.value;

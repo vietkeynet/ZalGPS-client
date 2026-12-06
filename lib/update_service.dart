@@ -70,7 +70,9 @@ class UpdateService {
   static Map<String, dynamic>? candidate(Object? release) {
     if (release is! Map<String, dynamic> ||
         release['draft'] != false || release['prerelease'] != true ||
-        release['published_at'] is! String) return null;
+        release['published_at'] is! String) {
+      return null;
+    }
     final tag = release['tag_name'];
     if (tag is! String || !RegExp(r'^v\d+\.\d+\.\d+-beta\.\d+$').hasMatch(tag)) return null;
     final version = tag.substring(1);
@@ -91,7 +93,9 @@ class UpdateService {
         apk['size'] is! int || (apk['size'] as int) <= 0 ||
         (apk['size'] as int) > 200 * 1024 * 1024 ||
         apk['digest'] is! String ||
-        !RegExp(r'^sha256:[a-f0-9]{64}$').hasMatch(apk['digest'] as String)) return null;
+        !RegExp(r'^sha256:[a-f0-9]{64}$').hasMatch(apk['digest'] as String)) {
+      return null;
+    }
     return {'version': version, 'manifest': '$prefix$manifestName',
       'apkSize': apk['size'], 'apkDigest': apk['digest']};
   }
@@ -122,7 +126,9 @@ class UpdateService {
         throw const FormatException('Release metadata mismatch');
       }
       if (manifest.isNewerThan(installedBuild) &&
-          (best == null || manifest.build > best.build)) best = manifest;
+          (best == null || manifest.build > best.build)) {
+        best = manifest;
+      }
     }
     return best;
   }

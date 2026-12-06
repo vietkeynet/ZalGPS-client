@@ -33,7 +33,9 @@ class DeviceDiagnostics {
   static bool? serverUsesHttps(String? value) {
     final uri = Uri.tryParse(value ?? '');
     if (uri == null || uri.host.isEmpty ||
-        !const {'http', 'https'}.contains(uri.scheme)) return null;
+        !const {'http', 'https'}.contains(uri.scheme)) {
+      return null;
+    }
     return uri.scheme == 'https';
   }
 

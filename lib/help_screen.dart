@@ -68,9 +68,11 @@ class _HelpScreenState extends State<HelpScreen> {
                       Navigator.pop(context);
                     }
                   } catch (_) {
-                    if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(s.helpSaveFailed)),
-                    );
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(content: Text(s.helpSaveFailed)),
+                      );
+                    }
                   } finally {
                     if (mounted) setState(() => _saving = false);
                   }

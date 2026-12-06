@@ -1208,3 +1208,22 @@ before post-await notices; QR navigation checks its own context.
 No change to authentication acceptance, retry accounting or scopes.
 Previous analyzer had 48 infos; exact new CI required. G07 remains
 blocked; no signing or release changes.
+
+### Flutter CI accepted; low-risk analyzer cleanup
+
+Exact 4d160c7 run 47611136964 SUCCESS (Flutter analyze, tests, debug
+APK build and aggregate). Analyzer 48 -> 43 infos, no remaining
+use_build_context_synchronously warnings. Build succeeded on first
+outer attempt, so real Maven 429 retry recovery still not observed.
+Artifact 15971454153 and CI logs archived with checksums:
+artifacts/client-flutter-4d160c7-run47611136964.LP6V5Y.
+APK digest reported by runner, APK bytes not archived.
+
+Address 17 remaining syntax infos (14 control-flow braces, 2 unused
+parameter names, 1 interpolation) without changing authorization,
+validation, tracking policy or release conditions. Do not suppress
+the remaining 26 Material/GlobalMaterialLocalizations deprecations
+reported by hosted Flutter. Defer library migration until SDK,
+dependency and Android/iOS UI compatibility are verified. Exact
+new CI required. G07 remains blocked on original signing secrets;
+no version/signing/publication changes.

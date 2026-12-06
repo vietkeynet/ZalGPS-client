@@ -59,7 +59,9 @@ class PasswordService {
   static Future<AdminGrant?> authorize(BuildContext context, AdminScope scope) async {
     final generation = _authorization.generation;
     if (!_authorization.foreground || !await _authenticate(context) ||
-        !context.mounted) return null;
+        !context.mounted) {
+      return null;
+    }
     return _authorization.issue(scope, authenticatedGeneration: generation);
   }
 
@@ -180,7 +182,9 @@ class PasswordService {
         ),
       );
       if (submitted == null || !context.mounted ||
-          generation != _authorization.generation) return false;
+          generation != _authorization.generation) {
+        return false;
+      }
       if (!await _limiter.reserve()) {
         if (context.mounted && generation == _authorization.generation) {
           _notice(context, strings.securityRetryLater);
