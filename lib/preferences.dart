@@ -87,9 +87,11 @@ class Preferences {
     );
     // Inspect before any normalization or default write. Appearance/help
     // preferences alone do not identify an existing tracking configuration.
+    final originalId = instance.get(id);
+    final originalUrl = instance.get(url);
     final identity = classifyStartupIdentity(
-      id: instance.get(id),
-      url: instance.get(url),
+      id: originalId,
+      url: originalUrl,
       hasPriorConfiguration: {
         accuracy, distance, interval, angle, heartbeat, buffer, wakelock,
         stopDetection, preferPlatformProviders, password,
@@ -111,9 +113,7 @@ class Preferences {
           final snapshot = {
             for (final key in {...numericKeys, id, url}) key: instance.get(key),
           };
-          if (snapshot[id] is! String || snapshot[url] is! String ||
-              (snapshot[id] as String).trim().isEmpty ||
-              (snapshot[url] as String).trim().isEmpty) {
+          if (snapshot[id] != originalId || snapshot[url] != originalUrl) {
             throw const StartupIdentityHold();
           }
           return snapshot;
@@ -166,22 +166,45 @@ class Preferences {
       return;
     }
 
-    // Enhanced defaults are also applied to upgrades from the upstream app.
-    if (instance.getBool(adaptiveTracking) == null) {
-      await instance.setBool(adaptiveTracking, TrackingDefaults.adaptiveTracking);
-    }
-    if (instance.getString(syncMode) == null) {
-      await instance.setString(syncMode, TrackingDefaults.syncMode);
-    }
-    if (instance.getInt(syncBatchSize) == null) {
-      await instance.setInt(syncBatchSize, TrackingDefaults.syncBatchSize);
-    }
-    if (instance.getInt(syncBatchInterval) == null) {
-      await instance.setInt(syncBatchInterval, TrackingDefaults.syncBatchInterval);
-    }
-    if (instance.getInt(heartbeatMaxAge) == null) {
-      await instance.setInt(heartbeatMaxAge, TrackingDefaults.heartbeatMaxAge);
-    }
+    // Fill only missing enhanced settings on upgrades. Hold startup if
+    // persisted identity or any observed tracking setting changes.
+    const upgradeDefaults = <String, Object>{
+      adaptiveTracking: TrackingDefaults.adaptiveTracking,
+      syncMode: TrackingDefaults.syncMode,
+      syncBatchSize: TrackingDefaults.syncBatchSize,
+      syncBatchInterval: TrackingDefaults.syncBatchInterval,
+      heartbeatMaxAge: TrackingDefaults.heartbeatMaxAge,
+    };
+    await initializeMissingUpgradeDefaults(
+      defaults: upgradeDefaults,
+      write: (key, value) async {
+        switch (value) {
+          case bool value:
+            await instance.setBool(key, value);
+          case String value:
+            await instance.setString(key, value);
+          case int value:
+            await instance.setInt(key, value);
+          default:
+            throw const StartupIdentityHold();
+        }
+      },
+      readPersisted: () async {
+        await instance.reloadCache();
+        final snapshot = {
+          for (final key in {
+            ...upgradeDefaults.keys, id, url, accuracy, distance, interval,
+            angle, heartbeat, buffer, wakelock, stopDetection,
+            preferPlatformProviders, provisioningEligible,
+            locationCommandsAllowed,
+          }) key: instance.get(key),
+        };
+        if (snapshot[id] != originalId || snapshot[url] != originalUrl) {
+          throw const StartupIdentityHold();
+        }
+        return snapshot;
+      },
+    );
   }
 
   static bool get canEnroll => instance.getBool(provisioningEligible) == true;

@@ -1165,3 +1165,25 @@ cleanup on internal hosts or ordinary PRs. Native queue and signed
 upgrade modes unchanged. Latest split CI not yet verified; G07
 still blocked by absent original signing secrets. No signing/version
 changes or publication.
+
+### Flutter CI accepted; upgrade-default readback guard
+
+Exact c922048 run 47588584758 SUCCESS on both test and debug build
+runners plus analyze aggregate. All eight legacy integer migration
+tests appeared as passed in the CI log. Evidence artifact 15961338821,
+archived with checksums at:
+artifacts/client-flutter-c922048-run47588584758.SWyk7D
+The runner-reported debug APK digest is retained; APK bytes not archived
+or independently rehashed. Analyzer reports 48 nonfatal issues.
+
+While G07 remains blocked (no private signing secrets), close the
+remaining startup default write gap: existing upgraded installations
+fill only missing enhanced preferences, validate types before writes,
+reload and compare observed identity/tracking snapshot before and after
+each write. Existing nondefault values remain intact. Bind migration
+and upgrade-default reads to the initial existing ID/URL. Recovery hold
+on mismatched state, write/read failure, or malformed types. Seven
+new Dart tests, exact hosted CI still needed. No atomic transaction,
+no cross-process locking, no protection against an unobserved race
+between check and write, and no new numeric range policy. No change to
+APK version/signing or release workflow state.
