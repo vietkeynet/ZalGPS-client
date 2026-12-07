@@ -14,10 +14,12 @@ class ConfiguredSettingsReader {
     ..._integerKeys, 'accuracy', 'adaptive_tracking', 'sync_mode',
   };
 
-  static Future<Map<String, Object>> read() async {
+  static Future<Map<String, Object>> read({
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
     final raw = await _channel.invokeMapMethod<String, Object?>(
       'getConfiguredSettings',
-    );
+    ).timeout(timeout);
     return parse(raw);
   }
 

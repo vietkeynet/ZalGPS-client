@@ -1227,3 +1227,18 @@ reported by hosted Flutter. Defer library migration until SDK,
 dependency and Android/iOS UI compatibility are verified. Exact
 new CI required. G07 remains blocked on original signing secrets;
 no version/signing/publication changes.
+
+### C01 accepted; C02 bounded read-only configuration observation
+
+Exact 4f968d7 run 47679413108 SUCCESS; independent G04/G05 verification
+of same-run APKs, FIFO and force-stop recovery passed. Evidence:
+artifacts/client-native-current-4f968d7-run47679413108.J8X0du.
+Not proof of live GPS or signed upgrade.
+
+C02 candidate bounds native configured-settings readback and each local
+observation step to five seconds, returning unknown on failure and
+checking the writer/Stop epoch after each step. A timeout cannot cancel
+an underlying platform call; this is read-only diagnostic hardening,
+not durable native ownership, atomic mutation or an applied ACK.
+Six regression tests added; hosted Dart CI required. No SDK writes,
+journal clear, live remote apply, signing, or version changes.

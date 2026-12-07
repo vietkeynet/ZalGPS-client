@@ -50,16 +50,32 @@ enum ConfigConsistencyStatus {
   /// This is point-in-time diagnostic evidence, not cross-isolate locking.
   static Future<ConfigConsistencyStatus> read() async {
     if (!Platform.isAndroid) return unknown;
-    final gate = ConfigurationWriteGate.shared;
+    return observe(
+      gate: ConfigurationWriteGate.shared,
+      readLocal: _localSnapshot,
+      readSdk: ConfiguredSettingsReader.read,
+    );
+  }
+
+  /// Bound each read-only step independently. A timeout is unknown and
+  /// ends this observation; it does not cancel the underlying platform call.
+  /// Never use a late reply to authorize mutation, clear a journal or ACK.
+  static Future<ConfigConsistencyStatus> observe({
+    required ConfigurationWriteGate gate,
+    required Future<Map<String, Object?>> Function() readLocal,
+    required Future<Map<String, Object?>> Function() readSdk,
+    Duration timeout = const Duration(seconds: 5),
+  }) async {
     if (gate.isBusy) return unknown;
     try {
       final epoch = gate.observationEpoch;
-      final before = await _localSnapshot();
-      if (gate.isBusy || gate.observationEpoch != epoch) return unknown;
-      final sdk = await ConfiguredSettingsReader.read();
-      final after = await _localSnapshot();
-      if (gate.isBusy || gate.observationEpoch != epoch) return unknown;
-      if (compare(before, after) != matched) return unknown;
+      bool stable() => !gate.isBusy && gate.observationEpoch == epoch;
+      final before = await readLocal().timeout(timeout);
+      if (!stable()) return unknown;
+      final sdk = await readSdk().timeout(timeout);
+      if (!stable()) return unknown;
+      final after = await readLocal().timeout(timeout);
+      if (!stable() || compare(before, after) != matched) return unknown;
       return compare(after, sdk);
     } catch (_) {
       return unknown;

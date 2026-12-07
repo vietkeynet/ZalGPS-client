@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:traccar_client/configured_settings_reader.dart';
@@ -74,5 +76,15 @@ void main() {
       throw PlatformException(code: 'not_initialized');
     });
     await expectLater(ConfiguredSettingsReader.read(), throwsA(isA<PlatformException>()));
+  });
+
+  test('unresponsive native read times out without inventing values', () async {
+    final pending = Completer<Map<String, Object?>>();
+    messenger.setMockMethodCallHandler(channel, (_) => pending.future);
+    await expectLater(
+      ConfiguredSettingsReader.read(timeout: const Duration(milliseconds: 20)),
+      throwsA(isA<TimeoutException>()),
+    );
+    pending.complete(local);
   });
 }
