@@ -1242,3 +1242,19 @@ an underlying platform call; this is read-only diagnostic hardening,
 not durable native ownership, atomic mutation or an applied ACK.
 Six regression tests added; hosted Dart CI required. No SDK writes,
 journal clear, live remote apply, signing, or version changes.
+
+### Self-hosted only: lightweight reference lane candidate
+
+GitHub-hosted CI remains disabled by owner policy. The existing registered
+private-runner-preflight path has a development-branch-only manual reference
+test variant, guarded by exact repo/ref/SHA, runner-216 identity, local ext4
+logical rootfs and free disk, pinned checkout with no persisted credentials,
+and the additional zalgps-reference-ready label. The default branch
+read-only preflight is unchanged. Do not assign the new label or dispatch
+until physical backing, allocation, idle status and trust boundary are
+independently verified; the logical block-device check alone is insufficient.
+Run only synthetic Python reference/verifier tests, no installs, service,
+container, signing, emulator or Flutter build. Each invocation cleans its
+own checkout and synthetic temp directory on normal completion; abrupt host
+failure can leave files and requires scoped review. This does not establish
+C02 Dart acceptance or full Android/Server build readiness. No hosted fallback.

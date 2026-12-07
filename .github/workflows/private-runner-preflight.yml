@@ -1,0 +1,95 @@
+name: ZalGPS private runner preflight
+on:
+  workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact reviewed development commit SHA
+        required: true
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: zalgps-private-preflight
+  cancel-in-progress: false
+jobs:
+  reference-tests:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_id == '1482336739' &&
+      github.event.repository.private == true &&
+      github.ref == 'refs/heads/feat/parallel-p1-p3' &&
+      inputs.expected_sha == github.sha
+    runs-on: [self-hosted, Linux, X64, migration-standby-216, zalgps-reference-ready]
+    timeout-minutes: 8
+    defaults:
+      run:
+        shell: bash
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      CHECKOUT_DIR: reference-${{ github.run_id }}-${{ github.run_attempt }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Verify dedicated runner and healthy storage allocation
+        id: guard
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = runner-216
+          test "$RUNNER_OS" = Linux
+          test "$(uname -m)" = x86_64
+          test "$(id -u)" -ne 0
+          test "$GITHUB_REPOSITORY_ID" = 1482336739
+          test "$GITHUB_REF" = refs/heads/feat/parallel-p1-p3
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          [[ "$CHECKOUT_DIR" =~ ^reference-[0-9]+-[0-9]+$ ]]
+          for d in "$RUNNER_TEMP" "$GITHUB_WORKSPACE"; do
+            test -d "$d" && test -w "$d"
+            test "$(findmnt -T "$d" -n -o SOURCE)" = /dev/mapper/pve-vm--216--disk--0
+            test "$(findmnt -T "$d" -n -o FSTYPE)" = ext4
+            free_kib=$(df -Pk "$d" | awk 'NR==2{print $4}')
+            [[ "$free_kib" =~ ^[0-9]+$ ]]
+            test "$free_kib" -ge 6291456
+          done
+          command -v python3
+          python3 -c 'import sys,sqlite3,hashlib; assert sys.version_info >= (3,11)'
+          command -v git
+          test ! -e "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test ! -L "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          printf 'source_sha=%s\nrepository_id=%s\nrun_id=%s\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY_ID" "$GITHUB_RUN_ID"
+          echo runner_reference_guard=PASS
+      - name: Checkout exact private source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.CHECKOUT_DIR }}
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Run synthetic verifier and provisioning reference tests
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test -z "$(git status --porcelain)"
+          TMPDIR=$(mktemp -d "$RUNNER_TEMP/zalgps-reference.XXXXXX")
+          export TMPDIR
+          trap 'rmdir -- "$TMPDIR"' EXIT
+          python3 -B -m unittest discover -s tool -p 'test_verify*.py' -v
+          (cd provisioning; python3 -B -m unittest test_config_policy test_config_store test_shared_contract -v)
+          test -z "$(find "$TMPDIR" -mindepth 1 -print -quit)"
+          echo reference_tests=PASS
+      - name: Remove only this run checkout
+        if: always() && steps.guard.outcome == 'success'
+        run: |
+          set -euo pipefail
+          [[ "$CHECKOUT_DIR" =~ ^reference-[0-9]+-[0-9]+$ ]]
+          dir="$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test ! -L "$dir"
+          if test -d "$dir"; then
+            test "$(dirname "$(realpath "$dir")")" = "$(realpath "$GITHUB_WORKSPACE")"
+            rm -rf --one-file-system -- "$dir"
+          fi
+          test ! -e "$dir"
+          echo reference_checkout_cleanup=PASS
