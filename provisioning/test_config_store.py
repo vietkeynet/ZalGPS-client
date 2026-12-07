@@ -1,6 +1,7 @@
 import sqlite3
 import tempfile
 import unittest
+from contextlib import closing
 from pathlib import Path
 
 from config_store import ConfigStore
@@ -48,7 +49,7 @@ class ConfigStoreTests(unittest.TestCase):
         self.publish("installation-a", 1, {"interval": 30})
         self.store = ConfigStore(self.path)
         self.assertEqual(self.store.read(self.a, 0)["revision"], 1)
-        with sqlite3.connect(self.path) as db:
+        with closing(sqlite3.connect(self.path)) as db:
             row = db.execute("SELECT token_hash FROM config_installations WHERE installation='installation-a'").fetchone()
         self.assertNotEqual(row[0], self.a)
         self.assertEqual(len(row[0]), 64)
