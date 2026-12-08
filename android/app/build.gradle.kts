@@ -26,7 +26,7 @@ if (keystorePropertiesFile.exists()) {
 
 extensions.configure<ApplicationExtension> {
     // AGP 9 requires every Android module/library to have a unique namespace.
-    // Keep the installed package/applicationId unchanged for upgrade compatibility.
+    // Keep the Kotlin/SDK namespace; the independent installed app has its own ID.
     namespace = "org.traccar.client.app"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -37,7 +37,7 @@ extensions.configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = "org.traccar.client"
+        applicationId = "net.go7s.zalgps"
         minSdk = 24
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = flutter.targetSdkVersion

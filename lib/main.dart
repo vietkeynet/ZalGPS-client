@@ -150,7 +150,7 @@ class _MainAppState extends State<MainApp> with WidgetsBindingObserver {
   }
 
   Future<void> _handleUri(Uri uri) async {
-    if (uri.scheme != 'org.traccar.client') return;
+    if (uri.scheme != 'net.go7s.zalgps') return;
     final context = navigatorKey.currentContext;
     if (context == null || !context.mounted) return;
     if (uri.host == 'action') {

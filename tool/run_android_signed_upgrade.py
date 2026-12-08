@@ -13,7 +13,10 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-from run_android_ui_smoke import PACKAGE, SERIAL, CONTROLLER, labels, find_label, center
+from run_android_ui_smoke import SERIAL, CONTROLLER, labels, find_label, center
+
+# Historical pinned APKs belong to the legacy installed identity.
+PACKAGE = "org.traccar.client"
 from verify_apk_signer import verify
 
 CERT = "1779fcc58da759bb71b1b65995039fa1cab6205361d53095005565e8dc52367f"

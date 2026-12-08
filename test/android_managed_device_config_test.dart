@@ -74,7 +74,7 @@ void main() {
     final gradle = File('android/app/build.gradle.kts').readAsStringSync();
 
     expect(gradle, contains('namespace = "org.traccar.client.app"'));
-    expect(gradle, contains('applicationId = "org.traccar.client"'));
+    expect(gradle, contains('applicationId = "net.go7s.zalgps"'));
   });
 
   test('watchdog uses persisted tracking intent and allow-while-idle alarm', () {

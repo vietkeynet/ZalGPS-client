@@ -13,7 +13,7 @@ import time
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
-PACKAGE = "org.traccar.client"
+PACKAGE = "net.go7s.zalgps"
 SERIAL = "emulator-5554"
 CONTROLLER = {"com.android.permissioncontroller", "com.google.android.permissioncontroller"}
 
@@ -98,7 +98,7 @@ def run(*, signed=False):
     permission = "android.permission.POST_NOTIFICATIONS"
     device("shell", "pm", "revoke", PACKAGE, permission)
     device("shell", "pm", "set-permission-flags", PACKAGE, permission, "user-set", "user-fixed")
-    device("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity", timeout=45)
+    device("shell", "am", "start", "-W", "-n", PACKAGE + "/org.traccar.client.MainActivity", timeout=45)
 
     def tree():
         # Remove stale XML first. Do not upload trees or raw device output.
@@ -329,7 +329,7 @@ def run(*, signed=False):
 
         def restart():
             device("shell", "am", "force-stop", PACKAGE)
-            device("shell", "am", "start", "-W", "-n", PACKAGE + "/.MainActivity", timeout=45)
+            device("shell", "am", "start", "-W", "-n", PACKAGE + "/org.traccar.client.MainActivity", timeout=45)
 
         device("shell", "input", "keyevent", "4")
         try:

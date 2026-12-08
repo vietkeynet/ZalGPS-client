@@ -146,7 +146,7 @@ if [[ "$queue_only" == true ]]; then
   "$adb" -s "$serial" install "${queue_test_apks[0]}"
   timeout 180 "$adb" -s "$serial" shell am instrument -w -r \
     -e class org.traccar.client.PositionQueuePersistenceTest \
-    org.traccar.client.test/androidx.test.runner.AndroidJUnitRunner \
+    net.go7s.zalgps.test/androidx.test.runner.AndroidJUnitRunner \
     | tee "$out/position-queue-instrumentation.txt"
   python3 tool/verify_android_journal_result.py --position-queue "$out/position-queue-instrumentation.txt"
   echo 'isolated_position_queue=PASS'
@@ -160,7 +160,7 @@ mapfile -t test_apks < <(find build/app/outputs/apk/androidTest -type f -name '*
 "$adb" -s "$serial" shell pm list instrumentation
 timeout 180 "$adb" -s "$serial" shell am instrument -w -r \
   -e class org.traccar.client.ConfigIntentJournalTest \
-  org.traccar.client.test/androidx.test.runner.AndroidJUnitRunner \
+  net.go7s.zalgps.test/androidx.test.runner.AndroidJUnitRunner \
   | tee "$out/instrumentation.txt"
 python3 tool/verify_android_journal_result.py "$out/instrumentation.txt"
 
@@ -168,7 +168,7 @@ python3 tool/verify_android_journal_result.py "$out/instrumentation.txt"
 # decoding. Do not provision a device owner or apply any system policy.
 timeout 180 "$adb" -s "$serial" shell am instrument -w -r \
   -e class org.traccar.client.ManagedFieldRestrictionsTest \
-  org.traccar.client.test/androidx.test.runner.AndroidJUnitRunner \
+  net.go7s.zalgps.test/androidx.test.runner.AndroidJUnitRunner \
   | tee "$out/managed-policy-instrumentation.txt"
 python3 tool/verify_android_journal_result.py --managed-policy "$out/managed-policy-instrumentation.txt"
 
@@ -177,7 +177,7 @@ python3 tool/verify_android_journal_result.py --managed-policy "$out/managed-pol
 # No tracker startup, GPS fixes, live tracker.db or network traffic.
 timeout 180 "$adb" -s "$serial" shell am instrument -w -r \
   -e class org.traccar.client.PositionQueuePersistenceTest \
-  org.traccar.client.test/androidx.test.runner.AndroidJUnitRunner \
+  net.go7s.zalgps.test/androidx.test.runner.AndroidJUnitRunner \
   | tee "$out/position-queue-instrumentation.txt"
 python3 tool/verify_android_journal_result.py --position-queue "$out/position-queue-instrumentation.txt"
 
@@ -196,8 +196,8 @@ if [[ -n "$signed_apk" ]]; then
   [[ "$("$adb" -s "$serial" shell getprop ro.kernel.qemu | tr -d '\r')" == 1 ]]
   [[ "$("$adb" -s "$serial" shell settings get global airplane_mode_on | tr -d '\r')" == 1 ]]
   [[ "$("$adb" -s "$serial" shell settings get global wifi_on | tr -d '\r')" == 0 ]]
-  "$adb" -s "$serial" uninstall org.traccar.client.test
-  "$adb" -s "$serial" uninstall org.traccar.client
+  "$adb" -s "$serial" uninstall net.go7s.zalgps.test
+  "$adb" -s "$serial" uninstall net.go7s.zalgps
   "$adb" -s "$serial" install "$signed_apk"
   /usr/bin/python3 tool/run_android_ui_smoke.py --signed
   grep -Fx 'ui_smoke=PASS' "$out/signed-apk/ui-smoke.txt"

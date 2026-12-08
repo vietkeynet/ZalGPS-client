@@ -5,7 +5,7 @@ import json
 import re
 from pathlib import Path
 
-CERTIFICATE = "1779fcc58da759bb71b1b65995039fa1cab6205361d53095005565e8dc52367f"
+CERTIFICATE = "0f327ff3caab557d0e15f32ef8b33e327ec25fa6c4f953c8d5b6c838fbe6fd18"
 
 
 def sha256(path):

@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 adb="${ANDROID_HOME:?}/platform-tools/adb"
 serial=emulator-5554
 out="${RUNNER_TEMP:?}/zalgps-queue-evidence"
-package=org.traccar.client
+package=net.go7s.zalgps
 class=org.traccar.client.PositionQueueProcessDeathTest
 runner="$package.test/androidx.test.runner.AndroidJUnitRunner"
 stage_test=stageCommittedQueueAndHold

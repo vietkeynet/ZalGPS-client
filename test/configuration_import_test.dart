@@ -7,19 +7,19 @@ void main() {
     Uri.parse(value), currentUrl: server, currentId: 'test-device',
   );
   test('approved tuning is typed and immutable', () {
-    final values = parse('org.traccar.client://config?interval=30&adaptive_tracking=true&sync_mode=batch');
+    final values = parse('net.go7s.zalgps://config?interval=30&adaptive_tracking=true&sync_mode=batch');
     expect(values, {'interval': 30, 'adaptive_tracking': true, 'sync_mode': 'batch'});
     expect(() => values['interval'] = 60, throwsUnsupportedError);
   });
   test('existing destination may be repeated but never changed', () {
     expect(parse('$server?interval=30&id=test-device'), {'interval': 30});
-    expect(parse('org.traccar.client://config?interval=30&url=${Uri.encodeComponent(server)}'), {'interval': 30});
+    expect(parse('net.go7s.zalgps://config?interval=30&url=${Uri.encodeComponent(server)}'), {'interval': 30});
     for (final input in [
       'https://foreign.invalid/?interval=30',
       'http://gps.example.invalid/?interval=30',
-      'org.traccar.client://config?interval=30&id=other',
-      'org.traccar.client://config?interval=30&url=https://foreign.invalid/',
-      'org.traccar.client://action/start?interval=30',
+      'net.go7s.zalgps://config?interval=30&id=other',
+      'net.go7s.zalgps://config?interval=30&url=https://foreign.invalid/',
+      'net.go7s.zalgps://action/start?interval=30',
     ]) {
       expect(() => parse(input), throwsFormatException);
     }
@@ -32,7 +32,7 @@ void main() {
       'accuracy=highest', 'heartbeat=0', 'sync_mode=unknown',
       'id=test-device', 'interval=30#fragment',
     ]) {
-      expect(() => parse('org.traccar.client://config?$query'), throwsFormatException);
+      expect(() => parse('net.go7s.zalgps://config?$query'), throwsFormatException);
     }
   });
   test('review rejects changed identity and changed baseline', () {

@@ -18,7 +18,7 @@ class ConfigurationImport {
         uri.userInfo.isNotEmpty || !uri.hasQuery) {
       throw invalid;
     }
-    final custom = uri.scheme == 'org.traccar.client' &&
+    final custom = uri.scheme == 'net.go7s.zalgps' &&
         uri.host == 'config' && !uri.hasPort &&
         (uri.path.isEmpty || uri.path == '/');
     final https = uri.scheme == 'https' && uri.host.isNotEmpty &&

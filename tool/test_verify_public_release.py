@@ -14,8 +14,8 @@ class PublicReleaseTests(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.directory = Path(tmp.name)
-        self.version = "10.2.0-beta.9"
-        self.build = 167
+        self.version = "1.0.0-beta.1"
+        self.build = 1
         self.apk = self.directory / f"zalgps-{self.version}.apk"
         self.apk.write_bytes(b"synthetic APK fixture, not a signed app")
         self.digest = sha256(self.apk)
@@ -67,10 +67,11 @@ class PublicReleaseTests(unittest.TestCase):
 
     def test_reject_mismatched_manifest_even_with_matching_asset_digest(self):
         original = json.loads(self.manifest.read_text())
-        for key, value in (("versionCode", 166), ("schema", True),
+        for key, value in (("versionCode", 2), ("schema", True),
                            ("certificateSha256", "0" * 64),
                            ("apkUrl", "https://example.org/apk"),
-                           ("applicationId", "other.app"),
+                           ("applicationId", "other.app"), ("applicationId", "org.traccar.client"),
+                           ("certificateSha256", "1779fcc58da759bb71b1b65995039fa1cab6205361d53095005565e8dc52367f"),
                            ("size", 1), ("internalSecret", "fixture")):
             self.manifest.write_text(json.dumps(dict(original, **{key: value})))
             self.refresh(self.manifest)

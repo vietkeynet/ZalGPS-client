@@ -59,7 +59,7 @@ def verify(release, directory, version, build, digest):
     metadata = json.loads((directory / metadata_name).read_text(encoding="utf-8"))
     expected = {
         "schema": 1,
-        "applicationId": "org.traccar.client",
+        "applicationId": "net.go7s.zalgps",
         "certificateSha256": CERTIFICATE,
         "version": version,
         "versionCode": build,

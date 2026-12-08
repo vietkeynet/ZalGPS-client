@@ -28,3 +28,19 @@ together. Keep SDK class names where appropriate. Do not fake Firebase JSON
 or use the legacy signer. The disabled historical hosted workflows must
 remain disabled until reviewed self-hosted replacement. No key values in git,
 CI logs or shared runners. iOS bundle/FCM/MDM verification is separate.
+
+## Migration candidate (2026-12-08)
+
+Public signer fingerprint approved from the generated and verified PKCS12:
+0f327ff3caab557d0e15f32ef8b33e327ec25fa6c4f953c8d5b6c838fbe6fd18
+The candidate changes installed Android identity, version, custom URI consumers,
+native/Dart updater signer pins, Python manifest/catalog validators and
+current test package selectors. Kotlin classes and SDK protocol remain.
+Firebase google-services.json and FlutterFire options still point to old
+registration and must be replaced with genuine newly registered config.
+The stale package-bound license remains until dependency/entitlement review.
+Historical signed-upgrade tools and disabled workflows remain historical,
+not a new-line release path. Prepare a separate reviewed self-hosted signing
+and same-new-line upgrade workflow; do not dispatch the legacy workflow.
+No runtime or APK acceptance. Keep candidate local until remaining gates
+and actual Flutter/Android tests pass.

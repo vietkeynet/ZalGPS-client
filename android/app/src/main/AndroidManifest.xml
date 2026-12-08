@@ -36,7 +36,7 @@
                 <action android:name="android.intent.action.VIEW"/>
                 <category android:name="android.intent.category.DEFAULT"/>
                 <category android:name="android.intent.category.BROWSABLE"/>
-                <data android:scheme="org.traccar.client"/>
+                <data android:scheme="net.go7s.zalgps"/>
             </intent-filter>
         </activity>
         <provider

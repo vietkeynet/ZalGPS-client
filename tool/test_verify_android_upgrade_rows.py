@@ -16,6 +16,10 @@ class UpgradeRowTests(unittest.TestCase):
         root = ET.fromstring('<hierarchy><node package="org.traccar.client" content-desc="Distance (meters)&#10;57&#10;300"/></hierarchy>')
         self.assertIsNone(row(root, "Distance (meters)", r"[0-9]+"))
 
+    def test_new_line_row_not_used_for_historical_upgrade(self):
+        root = ET.fromstring('<hierarchy><node package="net.go7s.zalgps" content-desc="Distance (meters)&#10;57"/></hierarchy>')
+        self.assertIsNone(row(root, "Distance (meters)", r"[0-9]+"))
+
 class UpgradePairTests(unittest.TestCase):
     def test_existing_pair_stays_immutable(self):
         validate_pair(PAIRS)

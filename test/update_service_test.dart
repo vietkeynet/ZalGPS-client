@@ -2,13 +2,13 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:traccar_client/update_service.dart';
 
 void main() {
-  const prefix = 'https://github.com/vietkeynet/ZalGPS-releases/releases/download/v10.2.0-beta.6/';
+  const prefix = 'https://github.com/vietkeynet/ZalGPS-releases/releases/download/v1.0.0-beta.2/';
   final release = <String, dynamic>{
     'draft': false, 'prerelease': true, 'published_at': '2026-11-28T00:00:00Z',
-    'tag_name': 'v10.2.0-beta.6',
+    'tag_name': 'v1.0.0-beta.2',
     'assets': [
-      {'name': 'zalgps-10.2.0-beta.6.update.json', 'browser_download_url': '${prefix}zalgps-10.2.0-beta.6.update.json', 'size': 400},
-      {'name': 'zalgps-10.2.0-beta.6.apk', 'browser_download_url': '${prefix}zalgps-10.2.0-beta.6.apk', 'size': 70000000, 'digest': 'sha256:${List.filled(64, 'a').join()}'},
+      {'name': 'zalgps-1.0.0-beta.2.update.json', 'browser_download_url': '${prefix}zalgps-1.0.0-beta.2.update.json', 'size': 400},
+      {'name': 'zalgps-1.0.0-beta.2.apk', 'browser_download_url': '${prefix}zalgps-1.0.0-beta.2.apk', 'size': 70000000, 'digest': 'sha256:${List.filled(64, 'a').join()}'},
     ],
   };
   test('only published official beta assets qualify', () {

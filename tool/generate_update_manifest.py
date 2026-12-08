@@ -16,7 +16,7 @@ def generate(apk, full_version, certificate):
     if apk.name != f"zalgps-{version}.apk" or not 0 < size <= 200 * 1024 * 1024 or build > 2100000000:
         raise ValueError("invalid APK name, size or build")
     return {
-        "schema": 1, "applicationId": "org.traccar.client",
+        "schema": 1, "applicationId": "net.go7s.zalgps",
         "certificateSha256": certificate, "version": version, "versionCode": build,
         "apkUrl": f"https://github.com/vietkeynet/ZalGPS-releases/releases/download/v{version}/{apk.name}",
         "sha256": sha256(apk), "size": size,

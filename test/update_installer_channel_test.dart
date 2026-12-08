@@ -10,13 +10,13 @@ void main() {
   final messenger = TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
   final manifest = UpdateManifest.parse(<String, dynamic>{
     'schema': 1,
-    'applicationId': 'org.traccar.client',
+    'applicationId': 'net.go7s.zalgps',
     'certificateSha256': UpdateManifest.certificate,
-    'version': '10.2.0-beta.6',
-    'versionCode': 164,
+    'version': '1.0.0-beta.2',
+    'versionCode': 2,
     'sha256': List.filled(64, 'a').join(),
     'size': 70000000,
-    'apkUrl': 'https://github.com/vietkeynet/ZalGPS-releases/releases/download/v10.2.0-beta.6/zalgps-10.2.0-beta.6.apk',
+    'apkUrl': 'https://github.com/vietkeynet/ZalGPS-releases/releases/download/v1.0.0-beta.2/zalgps-1.0.0-beta.2.apk',
   });
   tearDown(() {
     messenger.setMockMethodCallHandler(info, null);
@@ -24,7 +24,7 @@ void main() {
   });
 
   test('reads native version code; missing or invalid build fails closed', () async {
-    for (final value in <int?>[163, 164, null, 0, -1]) {
+    for (final value in <int?>[1, 2, null, 0, -1]) {
       messenger.setMockMethodCallHandler(info, (call) async {
         expect(call.method, 'versionCode');
         return value;

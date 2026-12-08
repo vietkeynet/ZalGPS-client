@@ -4,7 +4,7 @@ class UpdateManifest {
   const UpdateManifest._(this.version, this.build, this.apk, this.sha256, this.size);
 
   static const repository = 'vietkeynet/ZalGPS-releases';
-  static const certificate = '1779fcc58da759bb71b1b65995039fa1cab6205361d53095005565e8dc52367f';
+  static const certificate = '0f327ff3caab557d0e15f32ef8b33e327ec25fa6c4f953c8d5b6c838fbe6fd18';
   final String version;
   final int build;
   final Uri apk;
@@ -18,7 +18,7 @@ class UpdateManifest {
     final hash = value['sha256'];
     final size = value['size'];
     if (value['schema'] != 1 ||
-        value['applicationId'] != 'org.traccar.client' ||
+        value['applicationId'] != 'net.go7s.zalgps' ||
         value['certificateSha256'] != certificate ||
         version is! String || !RegExp(r'^\d+\.\d+\.\d+-beta\.\d+$').hasMatch(version) ||
         build is! int || build <= 0 || build > 2100000000 ||

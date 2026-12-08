@@ -31,7 +31,7 @@ internal class UpdateInstaller(private val activity: FlutterActivity) {
 
     companion object {
         private const val REPOSITORY = "vietkeynet/ZalGPS-releases"
-        private const val CERTIFICATE = "1779fcc58da759bb71b1b65995039fa1cab6205361d53095005565e8dc52367f"
+        private const val CERTIFICATE = "0f327ff3caab557d0e15f32ef8b33e327ec25fa6c4f953c8d5b6c838fbe6fd18"
         private const val MAX_BYTES = 200L * 1024 * 1024
         private val VERSION = Regex("""\d+\.\d+\.\d+-beta\.\d+""")
         private val SHA = Regex("[a-f0-9]{64}")
@@ -207,7 +207,7 @@ internal class UpdateInstaller(private val activity: FlutterActivity) {
     private fun checkInstalled(candidate: Candidate) {
         @Suppress("DEPRECATION")
         val installed = activity.packageManager.getPackageInfo(activity.packageName, flags())
-        check(activity.packageName == "org.traccar.client" && signer(installed) == CERTIFICATE &&
+        check(activity.packageName == "net.go7s.zalgps" && signer(installed) == CERTIFICATE &&
             candidate.build > build(installed))
     }
 

@@ -10,7 +10,7 @@ void main() {
   });
   test('rejects URLs, whitespace, embedded newline and alternate lengths', () {
     for (final invalid in [null, '', 'https://gps.go7s.net/?code=$code',
-      'org.traccar.client://enroll?code=$code', '$code\n', ' $code',
+      'org.traccar.client://enroll?code=$code', 'net.go7s.zalgps://enroll?code=$code', '$code\n', ' $code',
       code.substring(1), '${code}x', '${code.substring(1)}!']) {
       expect(ActivationCode.parse(invalid), isNull);
     }
