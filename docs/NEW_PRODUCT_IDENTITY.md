@@ -44,3 +44,13 @@ not a new-line release path. Prepare a separate reviewed self-hosted signing
 and same-new-line upgrade workflow; do not dispatch the legacy workflow.
 No runtime or APK acceptance. Keep candidate local until remaining gates
 and actual Flutter/Android tests pass.
+
+## Android legacy license review (2026-12-08)
+The pinned Flutter traccar_client_sdk 1.0.11 archive was checked against its
+pub.dev SHA256; source, native Android variant AAR/classes and Maven dependency
+metadata contain no Transistorsoft references. The app has no direct legacy
+background-geolocation dependency. Removed only the obsolete Android manifest
+license metadata; no replacement license or change to location permissions,
+SDK, iOS or signer. Full resolved Gradle/Flutter dependency graph, merged
+manifest and on-device background tracking remain mandatory runtime gates.
+Firebase genuine new Android registration is still required.
