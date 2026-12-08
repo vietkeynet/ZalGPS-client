@@ -1,8 +1,5 @@
 import 'dart:async';
-import 'dart:ui' show PlatformDispatcher;
 
-import 'package:firebase_core/firebase_core.dart';
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:app_links/app_links.dart';
@@ -82,12 +79,6 @@ class _StartupGateState extends State<StartupGate> {
 }
 
 Future<void> _initialize() async {
-  await Firebase.initializeApp();
-  FlutterError.onError = FirebaseCrashlytics.instance.recordFlutterFatalError;
-  PlatformDispatcher.instance.onError = (error, stack) {
-    FirebaseCrashlytics.instance.recordError(error, stack, fatal: true);
-    return true;
-  };
   await initializeStartupConfiguration(
     initializePreferences: Preferences.init,
     initializeSdk: () => GeolocationService.init(Preferences.buildConfig()),

@@ -1,6 +1,5 @@
 import 'dart:io';
 
-import 'package:firebase_crashlytics/firebase_crashlytics.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:traccar_client/main.dart';
@@ -265,7 +264,6 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
               value: trackingEnabled,
               onChanged: (bool value) async {
                 if (!value) {
-                  FirebaseCrashlytics.instance.log('tracking_toggle_stop');
                   try {
                     await GeolocationService.stop();
                   } on PlatformException catch (error) {
@@ -290,7 +288,6 @@ class MainScreenState extends State<MainScreen> with WidgetsBindingObserver {
                   return;
                 }
                 try {
-                  FirebaseCrashlytics.instance.log('tracking_toggle_start');
                   await GeolocationService.start(grant: grant, expectedStopEpoch: expectedStopEpoch);
                 } on PlatformException catch (error) {
                   if (!mounted) return;
