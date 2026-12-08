@@ -16,9 +16,16 @@ class IdentityGateTests(unittest.TestCase):
         self.root = Path(self.temp.name)
         self.put("android/app/build.gradle.kts", f'applicationId = "{APPLICATION_ID}"\n')
         self.put("pubspec.yaml", f"version: {FIRST_VERSION}\n")
-        self.put("android/app/google-services.json", json.dumps({"client": [
-            {"client_info": {"mobilesdk_app_id": "synthetic", "android_client_info":
-                             {"package_name": APPLICATION_ID}}}]}))
+        self.put("android/app/google-services.json", json.dumps({
+            "project_info": {"project_id": "synthetic-project", "project_number": "12345"},
+            "client": [{"client_info": {"mobilesdk_app_id": "synthetic", "android_client_info":
+                                       {"package_name": APPLICATION_ID}}}]}))
+        self.put("lib/firebase_options.dart",
+                 "static const FirebaseOptions android = FirebaseOptions(\n"
+                 "  appId: 'synthetic',\n"
+                 "  projectId: 'synthetic-project',\n"
+                 "  messagingSenderId: '12345',\n"
+                 ");\n")
         self.put("android/app/src/main/AndroidManifest.xml",
                  '<manifest xmlns:android="http://schemas.android.com/apk/res/android">'
                  '<application><activity><intent-filter><data android:scheme="' +
@@ -68,6 +75,27 @@ class IdentityGateTests(unittest.TestCase):
                                   "android_client_info": {"package_name": APPLICATION_ID}}}
         self.put("android/app/google-services.json", json.dumps({"client": [client, client]}))
         self.assertTrue(inspect(self.root, CERT))
+
+    def test_stale_flutterfire_options(self):
+        path = "lib/firebase_options.dart"
+        original = (self.root / path).read_text()
+        for old, new, field in (("'synthetic'", "'old'", "appId"),
+                                ("'synthetic-project'", "'old-project'", "projectId"),
+                                ("'12345'", "'99999'", "messagingSenderId")):
+            with self.subTest(field=field):
+                self.put(path, original.replace(old, new))
+                self.assertIn(f"Firebase Android options mismatch: {field}",
+                              inspect(self.root, CERT))
+
+    def test_missing_flutterfire_options(self):
+        (self.root / "lib/firebase_options.dart").unlink()
+        self.assertTrue(inspect(self.root, CERT))
+
+    def test_duplicate_android_options(self):
+        path = "lib/firebase_options.dart"
+        original = (self.root / path).read_text()
+        self.put(path, original + original)
+        self.assertIn("Firebase Android options mismatch: appId", inspect(self.root, CERT))
 
     def test_deeplink_consumer(self):
         self.put("lib/main.dart", "org.traccar.client")

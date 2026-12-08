@@ -46,6 +46,25 @@ def inspect(root, certificate):
                    x["client_info"]["android_client_info"]["package_name"] == APPLICATION_ID]
         require(len(matches) == 1 and bool(matches[0]["client_info"]["mobilesdk_app_id"]),
                 "Firebase configuration lacks a unique registered new Android app")
+        if len(matches) == 1:
+            # A new JSON registration alone is insufficient: Flutter may still
+            # initialize the old Android app through generated FirebaseOptions.
+            project = cfg["project_info"]
+            options = read("lib/firebase_options.dart")
+            block = re.findall(
+                r"^\s*static const FirebaseOptions android = FirebaseOptions\(\s*(.*?)^\s*\);",
+                options, re.M | re.S)
+            expected = {
+                "appId": matches[0]["client_info"]["mobilesdk_app_id"],
+                "projectId": project["project_id"],
+                "messagingSenderId": project["project_number"],
+            }
+            for field, value in expected.items():
+                literals = re.findall(
+                    rf"^\s*{field}:\s*['\"]([^'\"]+)['\"]\s*,\s*$",
+                    block[0], re.M) if len(block) == 1 else []
+                require(isinstance(value, str) and bool(value) and literals == [value],
+                        f"Firebase Android options mismatch: {field}")
     except (ValueError, KeyError, TypeError, IndexError):
         errors.append("Firebase Android configuration invalid")
     try:
