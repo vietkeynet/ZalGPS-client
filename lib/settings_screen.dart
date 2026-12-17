@@ -18,6 +18,7 @@ import 'configuration_import_dialog.dart';
 import 'tracking_presets.dart';
 import 'l10n/app_localizations.dart';
 import 'preferences.dart';
+import 'server_url_policy.dart';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key, required this.grant});
@@ -154,10 +155,7 @@ class _SettingsContentState extends State<_SettingsContent> {
 
     if (result != null && result.isNotEmpty && mounted) {
       if (key == Preferences.url) {
-        final uri = Uri.tryParse(result);
-        if (uri == null ||
-            uri.host.isEmpty ||
-            !(uri.scheme == 'http' || uri.scheme == 'https')) {
+        if (!ServerUrlPolicy.accepts(result)) {
           messengerKey.currentState
               ?.showSnackBar(SnackBar(content: Text(errorMessage)));
           return;

@@ -3,12 +3,18 @@
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
+    <!-- Legacy permission implicitly introduced by rate_my_app; app uses scoped storage. -->
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" tools:node="remove"/>
     <uses-permission android:name="android.permission.CAMERA"/>
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
         tools:replace="android:label"
         android:label="@string/app_name"
         android:icon="@mipmap/ic_launcher"
+        android:allowBackup="false"
+        android:fullBackupContent="false"
+        android:dataExtractionRules="@xml/zalgps_data_extraction_rules"
+        android:usesCleartextTraffic="false"
         android:networkSecurityConfig="@xml/network_security_config">
         <!-- FCM only. No automatic token registration or analytics. -->
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
@@ -64,6 +70,11 @@
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
+        <!-- Only system boot/package replacement broadcasts are required. -->
+        <receiver
+            android:name="org.traccar.client.BootReceiver"
+            android:exported="false"
+            tools:replace="android:exported" />
         <receiver
             android:name="org.traccar.client.TrackingWatchdogReceiver"
             android:enabled="true"

@@ -10,6 +10,7 @@ import 'remote_config_policy.dart';
 import 'enhanced_tracking_service.dart';
 import 'geolocation_service.dart';
 import 'preferences.dart';
+import 'server_url_policy.dart';
 import 'tracking_presets.dart';
 
 class ConfigurationService {
@@ -36,6 +37,7 @@ class ConfigurationService {
         Preferences.preferPlatformProviders, Preferences.adaptiveTracking,
       };
       if (strings.contains(key) && value is String) {
+        if (key == Preferences.url) ServerUrlPolicy.requireSecure(value);
         // Compare identity inside the queue, not against a stale dialog value.
         if ((key == Preferences.id || key == Preferences.url) &&
             Preferences.instance.getString(key) != value) {
@@ -82,6 +84,7 @@ class ConfigurationService {
           await GeolocationService.tracker.isTracking()) {
         throw StateError('Tracking configuration changed during enrollment');
       }
+      ServerUrlPolicy.requireSecure(registeredUrl);
       PasswordService.require(grant, AdminScope.enrollment, consume: true);
       if (!linkExisting) {
         await _applyParameters(
@@ -145,6 +148,7 @@ class ConfigurationService {
     required String? url,
     required bool provisioning,
   }) async {
+    if (url != null) ServerUrlPolicy.requireSecure(url);
     if (!provisioning && Preferences.identityChanged(
       currentId: Preferences.instance.getString(Preferences.id),
       currentUrl: Preferences.instance.getString(Preferences.url),
