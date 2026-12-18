@@ -217,7 +217,7 @@ flutter build apk --debug
 
 `.woodpecker.yml` runs the same core/client verification path in self-hosted CI.
 
-The Android beta build toolchain currently uses Gradle 9.5.1, Android Gradle Plugin 9.2.0 and Kotlin 2.3.21. The installed application ID remains `org.traccar.client`, while the app build namespace is `org.traccar.client.app` to avoid a namespace collision with the SDK library under AGP 9.
+The Android beta build toolchain currently uses Gradle 9.6.0, Android Gradle Plugin 9.5.3 and Kotlin 2.3.21. The installed application ID remains `org.traccar.client`, while the app build namespace is `org.traccar.client.app` to avoid a namespace collision with the SDK library under AGP 9.
 
 ## Updating the SDK pin
 
