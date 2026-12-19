@@ -114,7 +114,7 @@ jobs:
         shell: bash
     env:
       EXPECTED_SHA: ${{ inputs.expected_sha }}
-      EXPECTED_SDK_SHA: eaa713bca364f6573e4f44843e3127ed1a7dd24c
+      EXPECTED_SDK_SHA: b0d7ef456c47c37eba4e5cf56d2d7eb925a8c326
       CHECKOUT_DIR: flutter-${{ github.run_id }}-${{ github.run_attempt }}
       RUNTIME_DIR: zalgps-flutter-${{ github.run_id }}-${{ github.run_attempt }}
       RUNTIME_SOURCE: /mnt/zalgps-ci/flutter-runtime-3.50.2

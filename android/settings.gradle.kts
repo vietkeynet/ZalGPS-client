@@ -18,7 +18,7 @@ pluginManagement {
 
 plugins {
     id("dev.flutter.flutter-plugin-loader") version "1.0.0"
-    id("com.android.application") version "9.2.0" apply false
+    id("com.android.application") version "9.5.3" apply false
     // START: FlutterFire Configuration
     id("com.google.gms.google-services") version("4.4.4") apply false
     // END: FlutterFire Configuration
@@ -27,7 +27,7 @@ plugins {
 
 // Keep Flutter/Dart on the published plugin API while replacing only the
 // Android native core with the pinned fork in vendor/. The app toolchain is
-// intentionally aligned with the forked SDK (AGP 9.2 / Kotlin 2.3.21) so the
+// intentionally aligned with the forked SDK (AGP 9.5.3 / Kotlin 2.3.21 / Gradle 9.6.0) so the
 // composite build is evaluated by a compatible Gradle runtime.
 includeBuild("../vendor/traccar-client-sdk") {
     dependencySubstitution {
