@@ -1,0 +1,60 @@
+name: ZalGPS NVMe512 pilot
+on:
+  workflow_dispatch:
+    inputs:
+      run_build:
+        description: Opt in to debug build after toolchain readiness
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: zalgps-nvme512-pilot
+  cancel-in-progress: false
+jobs:
+  scratch:
+    if: github.repository_id == '1482336739'
+    runs-on: [self-hosted, Linux, X64, migration-standby-216]
+    timeout-minutes: 45
+    steps:
+      - name: Verify intended runner
+        run: test "$RUNNER_NAME" = runner-216
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          submodules: ${{ inputs.run_build && 'recursive' || 'false' }}
+      - uses: ./.github/actions/ci-scratch
+      - name: Scratch smoke
+        shell: bash
+        run: |
+          set -euo pipefail
+          for d in "$CI_SCRATCH_CACHE" "$CI_SCRATCH_BUILD" "$TMPDIR"; do
+            f=$(mktemp "$d/.pilot-XXXXXXXX")
+            trap 'rm -f -- "$f"' EXIT
+            printf '%s\n' verified > "$f"
+            test "$(cat "$f")" = verified
+            rm -f -- "$f"
+            trap - EXIT
+          done
+      - name: Verify already-provisioned Flutter and JDK
+        if: inputs.run_build
+        shell: bash
+        run: |
+          set -euo pipefail
+          command -v flutter
+          command -v dart
+          command -v java
+          command -v rsync
+          flutter --version
+          java -version
+      - name: Build debug APK in scratch
+        if: inputs.run_build
+        shell: bash
+        run: |
+          set -euo pipefail
+          rsync -a --exclude=.git --exclude=build --exclude=.dart_tool ./ "$CI_SCRATCH_BUILD/"
+          cd "$CI_SCRATCH_BUILD"
+          flutter pub get
+          flutter build apk --debug
+          test -s build/app/outputs/flutter-apk/app-debug.apk
+          sha256sum build/app/outputs/flutter-apk/app-debug.apk

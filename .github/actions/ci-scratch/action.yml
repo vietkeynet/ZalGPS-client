@@ -1,0 +1,7 @@
+name: CI NVMe512 scratch
+description: Opt-in Node99 runner cache and build directories on NVMe512.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: bash "$GITHUB_ACTION_PATH/setup.sh"
