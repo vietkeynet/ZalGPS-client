@@ -22,6 +22,7 @@ final class EnrollmentAttempt {
   final String? _expectedDevice;
   String? _code;
   bool _pending = false;
+  bool get isPending => _pending;
 
   EnrollmentAttempt({
     required String code,
