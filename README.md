@@ -42,7 +42,7 @@ GeolocationService + EnhancedTrackingService
           +---- Service Watchdog
           |
           v
-Pinned minhtuancn/traccar-client-sdk
+Pinned vietkeynet/ZalGPS-client-sdk-private
           |
           +---- Fresh Heartbeat
           +---- Adaptive Tracking Profiles
@@ -70,8 +70,8 @@ See:
 Clone with the pinned SDK submodule:
 
 ```shell
-git clone --recurse-submodules https://github.com/minhtuancn/traccar-client.git
-cd traccar-client
+git clone --recurse-submodules https://github.com/vietkeynet/ZalGPS-client.git
+cd ZalGPS-client
 ```
 
 If the repository was cloned without submodules:

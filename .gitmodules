@@ -1,4 +1,4 @@
 [submodule "vendor/traccar-client-sdk"]
 	path = vendor/traccar-client-sdk
-	url = https://github.com/minhtuancn/traccar-client-sdk.git
-	branch = main
+	url = https://github.com/vietkeynet/ZalGPS-client-sdk-private.git
+	branch = feature/zalgps-native-integration
