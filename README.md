@@ -54,7 +54,7 @@ GeolocationService + EnhancedTrackingService
           +---- Service Watchdog
           |
           v
-Pinned minhtuancn/traccar-client-sdk
+Pinned vietkeynet/ZalGPS-client-sdk-private
           |
           +---- Fresh Heartbeat
           +---- Adaptive Tracking Profiles
@@ -89,7 +89,7 @@ See:
   unresolved state; native cross-process transaction ownership is still open.
 - Existing provisioning/Traccar remain the operational backend. Go V2
   management and mock-first fleet web UI are being developed in
-  [ZalGPS Server](https://github.com/vietkeynet/ZalGPS-server/tree/feat/zalgps-v2-go/v2).
+  [ZalGPS Server](https://github.com/vietkeynet/ZalGPS-server-private/tree/feat/zalgps-v2-go/v2).
   No live remote config apply/ACK or new production deployment.
 - See [deployment runbook](docs/DEPLOYMENT_RUNBOOK.md) and
   [field acceptance](docs/FIELD_ACCEPTANCE.md).
@@ -99,8 +99,8 @@ See:
 Clone with the pinned SDK submodule:
 
 ```shell
-git clone --recurse-submodules https://github.com/minhtuancn/traccar-client.git
-cd traccar-client
+git clone --recurse-submodules https://github.com/vietkeynet/ZalGPS-client.git
+cd ZalGPS-client
 ```
 
 If the repository was cloned without submodules:

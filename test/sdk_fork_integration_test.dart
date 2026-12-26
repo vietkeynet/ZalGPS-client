@@ -22,6 +22,7 @@ void main() {
     expect(modules, contains('https://github.com/vietkeynet/ZalGPS-client-sdk-private.git'));
     expect(modules, contains('branch = feature/zalgps-native-integration'));
     expect(modules, isNot(contains('https://github.com/vietkeynet/ZalGPS-client-sdk.git')));
+    expect(modules, isNot(contains('https://github.com/minhtuancn/traccar-client-sdk.git')));
   });
 
   test('GitHub CI checks out submodules before Flutter and Android builds', () {
