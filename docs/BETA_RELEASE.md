@@ -33,7 +33,7 @@ See [build evidence](BUILD_STATUS.md). Beta.5 is signed and available as a draft
 
 ## SDK relationship
 
-The Android client pins `minhtuancn/traccar-client-sdk` as the `vendor/traccar-client-sdk` git submodule. Gradle composite-build dependency substitution resolves the native Traccar SDK dependency to this pinned source checkout.
+The Android client pins `vietkeynet/ZalGPS-client-sdk-private` as the `vendor/traccar-client-sdk` git submodule. Gradle composite-build dependency substitution resolves the native Traccar SDK dependency to this pinned source checkout.
 
 The SDK fork keeps the original queue and Traccar/OsmAnd-compatible per-position upload protocol. It does not introduce a second queue or a proprietary JSON batch protocol.
 

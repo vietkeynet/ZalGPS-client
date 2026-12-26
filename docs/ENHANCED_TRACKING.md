@@ -1,6 +1,6 @@
 # Enhanced Tracking Integration
 
-This document describes how the `minhtuancn/traccar-client` fork consumes the enhanced `minhtuancn/traccar-client-sdk` fork and how the reliability features interact.
+This document describes how the `vietkeynet/ZalGPS-client` repository consumes the enhanced `vietkeynet/ZalGPS-client-sdk-private` repository and how the reliability features interact.
 
 **Current status:** the complete enhanced Android stack is merged to `main` and is being validated as signed Android beta candidate `10.2.0-beta.5+163`.
 
@@ -192,8 +192,8 @@ The app remains visible in Recent Apps, and the fork intentionally does not atte
 Always initialize the SDK submodule:
 
 ```shell
-git clone --recurse-submodules https://github.com/minhtuancn/traccar-client.git
-cd traccar-client
+git clone --recurse-submodules https://github.com/vietkeynet/ZalGPS-client.git
+cd ZalGPS-client
 ```
 
 or, for an existing clone:
