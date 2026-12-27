@@ -107,9 +107,9 @@ A true `/system/priv-app` installation requires control of the Android system im
 
 ## SDK source integration
 
-The Android app pins `minhtuancn/traccar-client-sdk` as `vendor/traccar-client-sdk`. Gradle composite-build dependency substitution replaces the official native Maven core with that exact pinned SDK commit.
+The Android app pins `vietkeynet/ZalGPS-client-sdk-private` as `vendor/traccar-client-sdk`. Gradle composite-build dependency substitution replaces the official native Maven core with that exact pinned SDK commit.
 
-The complete SDK enhancement stack is now merged to `minhtuancn/traccar-client-sdk` `main`:
+The complete SDK enhancement stack is now merged to `vietkeynet/ZalGPS-client-sdk-private` `feature/zalgps-native-integration` (formerly `minhtuancn/traccar-client-sdk` `main`):
 
 1. Fresh-position Heartbeat.
 2. Adaptive Tracking Profiles.
