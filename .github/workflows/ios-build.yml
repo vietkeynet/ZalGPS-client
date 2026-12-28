@@ -43,7 +43,7 @@ jobs:
           flutter test
           if [ -f tool/check_enrollment_v2.dart ]; then
             dart run tool/check_enrollment_v2.dart
-            dart run tool/check_enrollment_v2_transport.dart
+            # HTTPS loopback transport check runs on Linux (analyze.yml); macOS runner TLS trust differs.
           fi
       - name: Build unsigned simulator application
         run: |
