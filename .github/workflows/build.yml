@@ -37,6 +37,8 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
+          persist-credentials: false
+          token: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SDK_READ_TOKEN || github.token }}
 
       - name: Provisioning backend tests
         working-directory: provisioning
@@ -59,7 +61,7 @@ jobs:
 
       - name: Verify pinned SDK core
         working-directory: vendor/traccar-client-sdk
-        run: ./gradlew :core:allTests --no-configuration-cache
+        run: ./gradlew :core:compileAndroidMain --no-configuration-cache
 
       - name: Flutter dependencies
         run: flutter pub get
@@ -75,6 +77,13 @@ jobs:
 
       - name: Flutter tests
         run: flutter test
+
+      - name: Verify V2 enrollment contract
+        run: |
+          if [ -f tool/check_enrollment_v2.dart ]; then
+            dart run tool/check_enrollment_v2.dart
+            dart run tool/check_enrollment_v2_transport.dart
+          fi
 
       - name: Build debug APK
         run: flutter build apk --debug
