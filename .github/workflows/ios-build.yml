@@ -29,15 +29,22 @@ jobs:
           xcodebuild -version
           flutter --version
       - name: Install branding renderer
-        run: brew install librsvg
+        run: |
+          brew install librsvg
+          python3 -m venv "$RUNNER_TEMP/branding-venv"
+          "$RUNNER_TEMP/branding-venv/bin/pip" install --no-cache-dir pillow
       - name: Flutter dependencies and branding
         run: |
           flutter pub get
-          ./tool/generate_branding.sh
+          DYLD_FALLBACK_LIBRARY_PATH="$(brew --prefix)/lib" PATH="$RUNNER_TEMP/branding-venv/bin:$PATH" ./tool/generate_branding.sh
       - name: Analyze and test shared Flutter code
         run: |
           flutter analyze --no-fatal-infos
           flutter test
+          if [ -f tool/check_enrollment_v2.dart ]; then
+            dart run tool/check_enrollment_v2.dart
+            dart run tool/check_enrollment_v2_transport.dart
+          fi
       - name: Build unsigned simulator application
         run: |
           flutter build ios --simulator --debug --no-codesign
