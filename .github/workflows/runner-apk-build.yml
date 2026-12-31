@@ -50,9 +50,10 @@ jobs:
           for t in git curl unzip xz tar python3; do command -v "$t"; done
           base="$work_parent/.zalgps-build"
           mkdir -p "$base"/{tools,android-sdk,gradle,pub-cache,home}
+          # The runner resets RUNNER_TOOL_CACHE before each step, so every
+          # tool gets an explicit path under $base instead.
           {
-            echo "RUNNER_TOOL_CACHE=$base/tools"
-            echo "AGENT_TOOLSDIRECTORY=$base/tools"
+            echo "ZALGPS_BUILD_BASE=$base"
             echo "ANDROID_HOME=$base/android-sdk"
             echo "ANDROID_SDK_ROOT=$base/android-sdk"
             echo "GRADLE_USER_HOME=$base/gradle"
@@ -87,11 +88,24 @@ jobs:
           test "$(git ls-tree HEAD vendor/traccar-client-sdk | awk '{print $3}')" = "$EXPECTED_SDK_SHA"
           test "$(git -C vendor/traccar-client-sdk rev-parse HEAD)" = "$EXPECTED_SDK_SHA"
 
-      - name: Set up JDK
-        uses: actions/setup-java@v5
-        with:
-          distribution: temurin
-          java-version: '17'
+      - name: Set up JDK 17 on the runner's own disk
+        run: |
+          set -euo pipefail
+          jdk="$ZALGPS_BUILD_BASE/tools/jdk-17"
+          if ! test -x "$jdk/bin/java"; then
+            api=https://api.adoptium.net/v3
+            meta=$(curl -fsSL "$api/assets/latest/17/hotspot?architecture=x64&image_type=jdk&os=linux&vendor=eclipse")
+            url=$(python3 -c 'import json,sys;print(json.load(sys.stdin)[0]["binary"]["package"]["link"])' <<<"$meta")
+            sum=$(python3 -c 'import json,sys;print(json.load(sys.stdin)[0]["binary"]["package"]["checksum"])' <<<"$meta")
+            tmp=$(mktemp -d "$RUNNER_TEMP/jdk.XXXXXX")
+            curl -fsSL -o "$tmp/jdk.tar.gz" "$url"
+            echo "$sum  $tmp/jdk.tar.gz" | sha256sum -c -
+            mkdir -p "$jdk"
+            tar -xzf "$tmp/jdk.tar.gz" -C "$jdk" --strip-components=1
+            rm -rf -- "$tmp"
+          fi
+          echo "JAVA_HOME=$jdk" >> "$GITHUB_ENV"
+          echo "$jdk/bin" >> "$GITHUB_PATH"
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
@@ -102,6 +116,18 @@ jobs:
           channel: stable
           flutter-version: 3.50.2
           cache: false
+          cache-path: '${{ env.ZALGPS_BUILD_BASE }}/tools/flutter-:version:-:arch:'
+          pub-cache-path: ${{ env.ZALGPS_BUILD_BASE }}/pub-cache
+
+      - name: Check every tool sits on the runner's own disk
+        run: |
+          set -euo pipefail
+          root_src=$(findmnt -T / -n -o SOURCE)
+          for p in "$(command -v java)" "$(command -v flutter)" "$ANDROID_HOME" "$GRADLE_USER_HOME" "$PUB_CACHE"; do
+            src=$(findmnt -T "$(realpath "$p")" -n -o SOURCE)
+            echo "$p -> $src"
+            test "$src" != "$root_src"
+          done
 
       - name: Flutter dependencies
         run: flutter pub get --enforce-lockfile
