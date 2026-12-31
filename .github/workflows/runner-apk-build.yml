@@ -1,0 +1,139 @@
+name: Self-hosted Android build
+
+# Builds the debug APK on the self-hosted runner CT216, whose job workspace sits
+# on its own Lexar NVMe disk. Every download (JDK, Flutter, Android SDK, Gradle
+# and pub caches) is kept under the job workspace parent, so nothing lands on the
+# runner's root filesystem, which shares the Proxmox host disk.
+on:
+  push:
+    branches:
+      - feat/parallel-p1-p3
+    paths-ignore:
+      - '**.md'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zalgps-runner-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  android:
+    name: Build debug APK on runner-216
+    runs-on: [self-hosted, Linux, X64, migration-standby-216]
+    environment: zalgps-private-sdk-ci
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    env:
+      EXPECTED_SDK_SHA: b0d7ef456c47c37eba4e5cf56d2d7eb925a8c326
+      FLUTTER_SUPPRESS_ANALYTICS: 'true'
+      CI: 'true'
+    steps:
+      - name: Keep every download on the runner's own disk
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = runner-216
+          test "$(id -u)" -ne 0
+          work_parent=$(realpath "$GITHUB_WORKSPACE/..")
+          src=$(findmnt -T "$work_parent" -n -o SOURCE)
+          root_src=$(findmnt -T / -n -o SOURCE)
+          echo "workspace device: $src (root: $root_src)"
+          # Refuse to run if the workspace is on the root filesystem, which is
+          # on the Proxmox host's NVMe.
+          test "$src" != "$root_src"
+          free_kib=$(df -Pk "$work_parent" | awk 'NR==2{print $4}')
+          echo "free: $((free_kib / 1024 / 1024)) GiB"
+          test "$free_kib" -ge 20971520
+          for t in git curl unzip xz tar python3; do command -v "$t"; done
+          base="$work_parent/.zalgps-build"
+          mkdir -p "$base"/{tools,android-sdk,gradle,pub-cache,home}
+          {
+            echo "RUNNER_TOOL_CACHE=$base/tools"
+            echo "AGENT_TOOLSDIRECTORY=$base/tools"
+            echo "ANDROID_HOME=$base/android-sdk"
+            echo "ANDROID_SDK_ROOT=$base/android-sdk"
+            echo "GRADLE_USER_HOME=$base/gradle"
+            echo "PUB_CACHE=$base/pub-cache"
+          } >> "$GITHUB_ENV"
+          # The project asks Gradle for 8 GiB; this runner has 8 GiB in all.
+          printf '%s\n' \
+            'org.gradle.jvmargs=-Xmx3g -XX:MaxMetaspaceSize=1g -XX:+HeapDumpOnOutOfMemoryError' \
+            'org.gradle.workers.max=2' \
+            'kotlin.daemon.jvmargs=-Xmx1g' > "$base/gradle/gradle.properties"
+
+      - name: Checkout client
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+          submodules: false
+
+      - name: Checkout pinned private SDK with the read-only key
+        uses: actions/checkout@v6
+        with:
+          repository: vietkeynet/ZalGPS-client-sdk-private
+          ref: ${{ env.EXPECTED_SDK_SHA }}
+          path: vendor/traccar-client-sdk
+          ssh-key: ${{ secrets.ZALGPS_SDK_READONLY_SSH_KEY }}
+          ssh-strict: true
+          persist-credentials: false
+          fetch-depth: 1
+
+      - name: Check the SDK matches the client's gitlink
+        run: |
+          set -euo pipefail
+          test "$(git ls-tree HEAD vendor/traccar-client-sdk | awk '{print $3}')" = "$EXPECTED_SDK_SHA"
+          test "$(git -C vendor/traccar-client-sdk rev-parse HEAD)" = "$EXPECTED_SDK_SHA"
+
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.2
+          cache: false
+
+      - name: Flutter dependencies
+        run: flutter pub get --enforce-lockfile
+
+      - name: Flutter analyze
+        run: flutter analyze --no-fatal-infos
+
+      - name: Flutter tests
+        run: flutter test --concurrency=2
+
+      - name: Build debug APK
+        run: flutter build apk --debug
+
+      - name: Name and checksum the APK
+        run: |
+          set -euo pipefail
+          VERSION=$(awk '/^version:/{print $2}' pubspec.yaml | cut -d+ -f1)
+          cp build/app/outputs/flutter-apk/app-debug.apk "zalgps-${VERSION}-debug.apk"
+          sha256sum "zalgps-${VERSION}-debug.apk" | tee "zalgps-${VERSION}-debug.apk.sha256"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalgps-android-debug-runner
+          path: |
+            zalgps-*-debug.apk
+            zalgps-*-debug.apk.sha256
+          if-no-files-found: error
+          retention-days: 7
+
+      - name: Remove this run's build output
+        if: always()
+        run: |
+          set -euo pipefail
+          rm -rf --one-file-system -- "$GITHUB_WORKSPACE/build" "$GITHUB_WORKSPACE"/zalgps-*-debug.apk*
