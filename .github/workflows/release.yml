@@ -139,9 +139,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Install flutterfire CLI
-        run: dart pub global activate flutterfire_cli
-
       - name: Install codemagic-cli-tools
         run: pip3 install --break-system-packages codemagic-cli-tools
 
@@ -200,14 +197,6 @@ jobs:
             -archivePath "$ARCHIVE_PATH" \
             -exportPath "$EXPORT_PATH" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist"
-
-      - name: Upload dSYMs to Crashlytics
-        run: |
-          UPLOAD_SYMBOLS=$(find build/ios/SourcePackages/checkouts -name upload-symbols -type f | head -1)
-          "$UPLOAD_SYMBOLS" \
-            -gsp ios/Runner/GoogleService-Info.plist \
-            -p ios \
-            "$RUNNER_TEMP/Runner.xcarchive/dSYMs"
 
       - uses: actions/upload-artifact@v5
         with:

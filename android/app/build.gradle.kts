@@ -8,7 +8,6 @@ plugins {
     id("com.android.application")
     // START: FlutterFire Configuration
     id("com.google.gms.google-services")
-    id("com.google.firebase.crashlytics")
     // END: FlutterFire Configuration
     id("kotlin-android")
     // The Flutter Gradle Plugin must be applied after the Android and Kotlin Gradle plugins.
@@ -26,7 +25,7 @@ if (keystorePropertiesFile.exists()) {
 
 extensions.configure<ApplicationExtension> {
     // AGP 9 requires every Android module/library to have a unique namespace.
-    // Keep the installed package/applicationId unchanged for upgrade compatibility.
+    // Keep the Kotlin/SDK namespace; the independent installed app has its own ID.
     namespace = "org.traccar.client.app"
     compileSdk = 37
     ndkVersion = flutter.ndkVersion
@@ -37,8 +36,9 @@ extensions.configure<ApplicationExtension> {
     }
 
     defaultConfig {
-        applicationId = "org.traccar.client"
+        applicationId = "net.go7s.zalgps"
         minSdk = 24
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName
@@ -79,6 +79,10 @@ kotlin {
 }
 
 dependencies {
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    // Match the pinned SDK SQLDelight version; test-only driver access.
+    androidTestImplementation("app.cash.sqldelight:android-driver:2.3.2")
     // The Flutter plugin also depends on this SDK, but uses Gradle
     // `implementation`, which does not expose core classes to this app module.
     // The watchdog intentionally uses the public native tracker API directly.

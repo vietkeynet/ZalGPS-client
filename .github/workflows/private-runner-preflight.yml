@@ -1,45 +1,245 @@
 name: ZalGPS private runner preflight
 on:
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Exact reviewed development commit SHA
+        required: true
+        type: string
+      flutter_suite:
+        description: Run the private SDK checkout and full Flutter suite instead of reference tests
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
   group: zalgps-private-preflight
   cancel-in-progress: false
 jobs:
-  readiness:
-    if: github.repository_id == '1482336739' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, Linux, X64, migration-standby-216]
-    timeout-minutes: 4
-    steps:
-      - name: Read-only runner resource and tool inventory
+  reference-tests:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_id == '1482336739' &&
+      github.event.repository.private == true &&
+      github.ref == 'refs/heads/feat/parallel-p1-p3' &&
+      inputs.expected_sha == github.sha && !inputs.flutter_suite
+    runs-on: [self-hosted, Linux, X64, migration-standby-216, zalgps-reference-ready]
+    timeout-minutes: 8
+    defaults:
+      run:
         shell: bash
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      CHECKOUT_DIR: reference-${{ github.run_id }}-${{ github.run_attempt }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Verify dedicated runner and healthy storage allocation
+        id: guard
         run: |
           set -euo pipefail
           test "$RUNNER_NAME" = runner-216
+          test "$RUNNER_OS" = Linux
           test "$(uname -m)" = x86_64
-          echo "runner_identity=PASS"
-          printf 'runner_uid=%s\n' "$(id -u)"
-          printf 'cpu_count=%s\n' "$(nproc)"
-          awk '/^MemTotal:|^MemAvailable:/{print}' /proc/meminfo
-          df -Pk "$RUNNER_TEMP"
-          findmnt -T "$RUNNER_TEMP" -n -o SOURCE,FSTYPE || true
-          test -w "$RUNNER_TEMP"
-          for t in git docker java flutter dart go adb apksigner; do
-            if command -v "$t" >/dev/null 2>&1; then
-              printf '%s_available=true\n' "$t"
-            else
-              printf '%s_available=false\n' "$t"
+          test "$(id -u)" -ne 0
+          test "$GITHUB_REPOSITORY_ID" = 1482336739
+          test "$GITHUB_REF" = refs/heads/feat/parallel-p1-p3
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          [[ "$CHECKOUT_DIR" =~ ^reference-[0-9]+-[0-9]+$ ]]
+          for d in "$RUNNER_TEMP" "$GITHUB_WORKSPACE"; do
+            test -d "$d" && test -w "$d"
+            test "$(findmnt -T "$d" -n -o SOURCE)" = /dev/mapper/pve-vm--216--disk--0
+            test "$(findmnt -T "$d" -n -o FSTYPE)" = ext4
+            free_kib=$(df -Pk "$d" | awk 'NR==2{print $4}')
+            [[ "$free_kib" =~ ^[0-9]+$ ]]
+            test "$free_kib" -ge 6291456
+          done
+          command -v python3
+          python3 -c 'import sys,sqlite3,hashlib; assert sys.version_info >= (3,11)'
+          command -v git
+          test ! -e "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test ! -L "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          printf 'source_sha=%s\nrepository_id=%s\nrun_id=%s\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY_ID" "$GITHUB_RUN_ID"
+          echo runner_reference_guard=PASS
+      - name: Checkout exact private source
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.CHECKOUT_DIR }}
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Run synthetic verifier and provisioning reference tests
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test -z "$(git status --porcelain)"
+          TMPDIR=$(mktemp -d "$RUNNER_TEMP/zalgps-reference.XXXXXX")
+          export TMPDIR
+          trap 'rmdir -- "$TMPDIR"' EXIT
+          python3 -B -m unittest discover -s tool -p 'test_verify*.py' -v
+          (cd provisioning; python3 -B -m unittest test_config_policy test_config_store test_shared_contract -v)
+          test -z "$(find "$TMPDIR" -mindepth 1 -print -quit)"
+          echo reference_tests=PASS
+      - name: Remove only this run checkout
+        if: always() && steps.guard.outcome == 'success'
+        run: |
+          set -euo pipefail
+          [[ "$CHECKOUT_DIR" =~ ^reference-[0-9]+-[0-9]+$ ]]
+          dir="$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test ! -L "$dir"
+          if test -d "$dir"; then
+            test "$(dirname "$(realpath "$dir")")" = "$(realpath "$GITHUB_WORKSPACE")"
+            rm -rf --one-file-system -- "$dir"
+          fi
+          test ! -e "$dir"
+          echo reference_checkout_cleanup=PASS
+
+  flutter-tests:
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      github.repository_id == '1482336739' &&
+      github.event.repository.private == true &&
+      github.ref == 'refs/heads/feat/parallel-p1-p3' &&
+      inputs.expected_sha == github.sha && inputs.flutter_suite
+    runs-on: [self-hosted, Linux, X64, migration-standby-216, zalgps-flutter-ready]
+    environment: zalgps-private-sdk-ci
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      EXPECTED_SHA: ${{ inputs.expected_sha }}
+      EXPECTED_SDK_SHA: b0d7ef456c47c37eba4e5cf56d2d7eb925a8c326
+      CHECKOUT_DIR: flutter-${{ github.run_id }}-${{ github.run_attempt }}
+      RUNTIME_DIR: zalgps-flutter-${{ github.run_id }}-${{ github.run_attempt }}
+      RUNTIME_SOURCE: /mnt/zalgps-ci/flutter-runtime-3.50.2
+    steps:
+      - name: Verify dedicated runner and storage
+        id: guard
+        run: |
+          set -euo pipefail
+          test "$RUNNER_NAME" = runner-216
+          test "$RUNNER_OS" = Linux
+          test "$(uname -m)" = x86_64
+          test "$(id -u)" -ne 0
+          test "$GITHUB_REPOSITORY_ID" = 1482336739
+          test "$GITHUB_REF" = refs/heads/feat/parallel-p1-p3
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          [[ "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ ]]
+          test "$GITHUB_SHA" = "$EXPECTED_SHA"
+          [[ "$CHECKOUT_DIR" =~ ^flutter-[0-9]+-[0-9]+$ ]]
+          [[ "$RUNTIME_DIR" =~ ^zalgps-flutter-[0-9]+-[0-9]+$ ]]
+          for d in "$RUNNER_TEMP" "$GITHUB_WORKSPACE"; do
+            test -d "$d" && test -w "$d"
+            test "$(findmnt -T "$d" -n -o SOURCE)" = /dev/mapper/pve-vm--216--disk--0
+            test "$(findmnt -T "$d" -n -o FSTYPE)" = ext4
+            test "$(df -Pk "$d" | awk 'NR==2{print $4}')" -ge 6291456
+          done
+          test -d "$RUNTIME_SOURCE" && test ! -L "$RUNTIME_SOURCE"
+          test "$(cat "$RUNTIME_SOURCE/FRAMEWORK_REVISION")" = 7ba05ddf9b7af365a5d690bd7c42718d74a17a75
+          test ! -e "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test ! -L "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test ! -e "$RUNNER_TEMP/$RUNTIME_DIR"
+          test ! -L "$RUNNER_TEMP/$RUNTIME_DIR"
+          command -v rsync
+          command -v git
+          echo flutter_runner_guard=PASS
+      - name: Checkout exact private Client
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.sha }}
+          path: ${{ env.CHECKOUT_DIR }}
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Verify pinned SDK location before checkout
+        run: |
+          set -euo pipefail
+          cd "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test -z "$(git status --porcelain)"
+          test "$(git config -f .gitmodules --get submodule.vendor/traccar-client-sdk.url)" = https://github.com/vietkeynet/ZalGPS-client-sdk-private.git
+          test "$(git ls-tree HEAD vendor/traccar-client-sdk | awk '{print $1, $2, $3}')" = "160000 commit $EXPECTED_SDK_SHA"
+          echo private_sdk_gitlink=PASS
+      - name: Checkout exact private SDK using read-only key
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          repository: vietkeynet/ZalGPS-client-sdk-private
+          ref: ${{ env.EXPECTED_SDK_SHA }}
+          path: ${{ env.CHECKOUT_DIR }}/vendor/traccar-client-sdk
+          ssh-key: ${{ secrets.ZALGPS_SDK_READONLY_SSH_KEY }}
+          ssh-strict: true
+          persist-credentials: false
+          fetch-depth: 1
+          submodules: false
+          lfs: false
+      - name: Verify clean SDK checkout and isolated runtime
+        run: |
+          set -euo pipefail
+          umask 077
+          cd "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test "$(git -C vendor/traccar-client-sdk rev-parse HEAD)" = "$EXPECTED_SDK_SHA"
+          test -z "$(git -C vendor/traccar-client-sdk status --porcelain)"
+          test -z "$(git status --porcelain)"
+          for d in . vendor/traccar-client-sdk; do
+            if git -C "$d" config --local --name-only --get-regexp '^http\..*\.extraheader$|^core\.sshcommand$' >/dev/null; then
+              echo 'Unexpected persisted checkout credential configuration'
+              exit 1
             fi
           done
-          if [ -r /dev/kvm ] && [ -w /dev/kvm ]; then
-            echo kvm_access=true
-          else
-            echo kvm_access=false
-          fi
-          if command -v docker >/dev/null 2>&1 && timeout 8 docker info --format '{{.ServerVersion}}' >/dev/null 2>&1; then
-            echo docker_daemon_readable=true
-          else
-            echo docker_daemon_readable=false
-          fi
-          echo READ_ONLY_PREFLIGHT_PASS
+          echo private_sdk_checkout=PASS
+          root="$RUNNER_TEMP/$RUNTIME_DIR"
+          mkdir "$root"
+          mkdir "$root/runtime" "$root/home"
+          rsync -rltp "$RUNTIME_SOURCE/" "$root/runtime/"
+          cd "$root/runtime"
+          sha256sum -c - <<'SUMS'
+          fef9a1408384e5e94615db2366682ce5637fab879901287b219f72e3123277c2  flutter/bin/cache/dart-sdk/bin/dart
+          b022f5e8ba68088a7add01392e4f7868f553902a09560dfaf4f064f6a7eada02  flutter/bin/cache/flutter_tools.snapshot
+          d5b06c5920cd572d9a66cf2f79d39d990ae9559edf5e0cb3e98eb704087510f4  flutter/bin/cache/artifacts/engine/linux-x64/flutter_tester
+          63f970e0ce01b304bc113da9620d4bac3c05ddf5f26369a82bf960c0745232ba  flutter/bin/cache/flutter.version.json
+          SUMS
+          echo isolated_runtime=PASS
+      - name: Run full Flutter suite with locked offline dependencies
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/$RUNTIME_DIR"
+          export HOME="$root/home" PUB_CACHE="$root/runtime/pub-cache"
+          export FLUTTER_ROOT="$root/runtime/flutter" FLUTTER_SUPPRESS_ANALYTICS=true CI=true
+          d="$FLUTTER_ROOT/bin/cache/dart-sdk/bin/dart"
+          tool="$FLUTTER_ROOT/bin/cache/flutter_tools.snapshot"
+          cd "$GITHUB_WORKSPACE/$CHECKOUT_DIR"
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test "$(git -C vendor/traccar-client-sdk rev-parse HEAD)" = "$EXPECTED_SDK_SHA"
+          sha256sum pubspec.lock > "$root/lock.sha"
+          "$d" --version
+          timeout 90s "$d" pub get --offline --enforce-lockfile
+          sha256sum -c "$root/lock.sha"
+          timeout 90s "$d" "$tool" --no-version-check gen-l10n
+          printf 'test_files=%s\n' "$(find test -type f -name '*_test.dart' | wc -l)"
+          timeout 360s "$d" "$tool" --no-version-check test --no-pub --concurrency=1 --reporter expanded
+          sha256sum -c "$root/lock.sha"
+          git diff --exit-code -- pubspec.lock .gitmodules
+          echo full_flutter_suite=PASS
+      - name: Clean only this job workspace and runtime copy
+        if: always() && steps.guard.outcome == 'success'
+        run: |
+          set -euo pipefail
+          [[ "$CHECKOUT_DIR" =~ ^flutter-[0-9]+-[0-9]+$ ]]
+          [[ "$RUNTIME_DIR" =~ ^zalgps-flutter-[0-9]+-[0-9]+$ ]]
+          for pair in "$GITHUB_WORKSPACE/$CHECKOUT_DIR" "$RUNNER_TEMP/$RUNTIME_DIR"; do
+            test ! -L "$pair"
+            if test -d "$pair"; then
+              parent=$(realpath "$(dirname "$pair")")
+              test "$(dirname "$(realpath "$pair")")" = "$parent"
+              rm -rf --one-file-system -- "$pair"
+            fi
+            test ! -e "$pair"
+          done
+          echo flutter_job_cleanup=PASS

@@ -1,13 +1,11 @@
 name: Beta Release
 
 on:
-  push:
-    branches:
-      - 'beta/**'
   workflow_dispatch:
 
+# Candidate artifacts only. Publication remains a separate owner gate.
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: beta-release-${{ github.repository }}
@@ -15,13 +13,33 @@ concurrency:
 
 jobs:
   android-beta:
-    name: Build and publish Android beta
+    if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && startsWith(github.ref, 'refs/heads/signing-lab/')
+    name: Build and verify Android beta
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v6
         with:
           submodules: recursive
+          persist-credentials: false
+
+      - name: Check required signing secrets before build
+        shell: bash
+        env:
+          ZALGPS_KEYSTORE_BASE64: ${{ secrets.ZALGPS_KEYSTORE_BASE64 }}
+          ZALGPS_KEYSTORE_PASSWORD: ${{ secrets.ZALGPS_KEYSTORE_PASSWORD }}
+          ZALGPS_KEY_ALIAS: ${{ secrets.ZALGPS_KEY_ALIAS }}
+          ZALGPS_KEY_PASSWORD: ${{ secrets.ZALGPS_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          missing=0
+          for name in ZALGPS_KEYSTORE_BASE64 ZALGPS_KEYSTORE_PASSWORD ZALGPS_KEY_ALIAS ZALGPS_KEY_PASSWORD; do
+            if [[ -z "${!name}" ]]; then
+              echo "::error::Missing signing secret $name"
+              missing=1
+            fi
+          done
+          [[ "$missing" == 0 ]]
 
       - name: Set up JDK
         uses: actions/setup-java@v5
@@ -43,6 +61,11 @@ jobs:
           VERSION=${FULL_VERSION%%+*}
           if [[ "$VERSION" != *-beta.* ]]; then
             echo "pubspec version must be a beta version, got: $FULL_VERSION" >&2
+            exit 1
+          fi
+          # Historical beta.8 is versionCode 166. Never reuse or downgrade it.
+          if [[ ! "$FULL_VERSION" =~ ^10[.]2[.]0-beta[.]([1-9][0-9]*)[+]([1-9][0-9]*)$ ]] || (( ${BASH_REMATCH[1]} < 9 || ${BASH_REMATCH[2]} < 167 )); then
+            echo "::error::Candidate must be beta.9+167 or a later beta/build of this series"
             exit 1
           fi
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
@@ -86,7 +109,7 @@ jobs:
         run: flutter pub get
 
       - name: Install branding renderer
-        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin
+        run: sudo apt-get update && sudo apt-get install -y librsvg2-bin python3-pil
 
       - name: Generate ZalGps launcher icons
         run: ./tool/generate_branding.sh
@@ -133,6 +156,7 @@ jobs:
           PY
           keytool -exportcert -keystore "$ZALGPS_KEYSTORE_PATH" -storepass:env ZALGPS_KEYSTORE_PASSWORD -alias "$ZALGPS_KEY_ALIAS" -file "$signing_dir/cert.der"
           expected=$(sha256sum "$signing_dir/cert.der" | cut -d' ' -f1)
+          [[ "$expected" == "1779fcc58da759bb71b1b65995039fa1cab6205361d53095005565e8dc52367f" ]] || { echo "::error::Keystore certificate is not the original ZalGPS signer"; exit 1; }
           unset ZALGPS_KEYSTORE_BASE64 ZALGPS_KEYSTORE_PASSWORD ZALGPS_KEY_ALIAS ZALGPS_KEY_PASSWORD
           flutter build apk --release
           apksigner=$(find "${ANDROID_HOME:?}/build-tools" -type f -name apksigner | sort -V | tail -1)
@@ -150,6 +174,8 @@ jobs:
           cp build/app/outputs/flutter-apk/app-release.apk "$APK"
           sha256sum "$APK" > "$APK.sha256"
 
+          python3 tool/generate_update_manifest.py "$APK" "$(awk '/^version:/{print $2}' pubspec.yaml)" "$(cat signing-certificate.sha256)"
+
           APK_SHA=$(sha256sum "$APK" | awk '{print $1}')
           APK_SIZE=$(stat -c%s "$APK")
           cp docs/BETA_RELEASE.md release-notes.md
@@ -162,6 +188,32 @@ jobs:
           printf -- '- APK SHA-256: `%s`\n' "$APK_SHA" >> release-notes.md
           printf -- '- Signing certificate SHA-256: `%s`\n' "$(cat signing-certificate.sha256)" >> release-notes.md
 
+      - name: Build debug APK for isolated instrumentation
+        run: flutter build apk --debug
+
+      - name: Compile isolated Android journal instrumentation tests
+        working-directory: android
+        run: ./gradlew :app:assembleDebugAndroidTest --no-configuration-cache
+
+      - name: Verify native journal and actual signed APK on offline emulator
+        timeout-minutes: 25
+        env:
+          CANDIDATE_APK: ${{ steps.version.outputs.apk }}
+        run: |
+          set -euo pipefail
+          sha256sum -c "$CANDIDATE_APK.sha256"
+          ./tool/run_android_journal_tests.sh --signed-apk "$CANDIDATE_APK"
+          sha256sum -c "$CANDIDATE_APK.sha256"
+
+      - name: Upload beta emulator evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalgps-beta-emulator-evidence
+          path: ${{ runner.temp }}/zalgps-journal/
+          if-no-files-found: ignore
+          retention-days: 90
+
       - name: Upload CI artifact
         uses: actions/upload-artifact@v4
         with:
@@ -169,16 +221,19 @@ jobs:
           path: |
             ${{ steps.version.outputs.apk }}
             ${{ steps.version.outputs.apk }}.sha256
+            zalgps-${{ steps.version.outputs.version }}.update.json
           if-no-files-found: error
           retention-days: 90
 
       - name: Check public enrollment readiness (diagnostic)
+        if: ${{ false }}
         continue-on-error: true
         run: |
           curl --fail --silent --show-error --connect-timeout 5 --max-time 15 https://gps-api.go7s.net/healthz | python3 -c 'import json,sys; assert json.load(sys.stdin).get("status") == "ok"'
           curl --fail --silent --show-error --connect-timeout 5 --max-time 15 https://gps-api.go7s.net/readyz | python3 -c 'import json,sys; assert json.load(sys.stdin).get("ready") is True'
 
       - name: Create GitHub draft pre-release (never update an existing draft)
+        if: ${{ false }}
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
@@ -191,11 +246,12 @@ jobs:
             echo "::error::Release already exists; refusing to replace its assets."
             exit 1
           fi
-          gh release create "$RELEASE_TAG" "$APK" "$APK.sha256" \
+          gh release create "$RELEASE_TAG" "$APK" "$APK.sha256" "zalgps-$VERSION.update.json" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
             --title "ZalGps $VERSION" --notes-file release-notes.md --draft --prerelease
 
       - name: Verify staged draft metadata and asset digests
+        if: ${{ false }}
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ steps.version.outputs.tag }}
@@ -207,3 +263,12 @@ jobs:
           jq -e '.draft == true and .prerelease == true' staged-release.json >/dev/null
           python3 tool/verify_release_metadata.py staged-release.json . \
             --version "$VERSION" --commit "$GITHUB_SHA" --run-id "$GITHUB_RUN_ID"
+          python3 - "$VERSION" <<'PYVERIFY'
+          import json, sys, hashlib
+          from pathlib import Path
+          name = f"zalgps-{sys.argv[1]}.update.json"
+          data = Path(name).read_bytes()
+          matches = [a for a in json.loads(Path("staged-release.json").read_text())["assets"] if a["name"] == name]
+          assert len(matches) == 1 and matches[0]["size"] == len(data)
+          assert matches[0]["digest"] == "sha256:" + hashlib.sha256(data).hexdigest()
+          PYVERIFY

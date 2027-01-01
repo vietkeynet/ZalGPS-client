@@ -2,17 +2,32 @@ name: Flutter Analyze
 
 on:
   workflow_dispatch:
+    inputs:
+      native_queue_only:
+        description: Run only the isolated Android queue persistence lab
+        type: boolean
+        default: false
+      signed_upgrade_only:
+        description: Run immutable beta7 to beta8 credential upgrade lab
+        type: boolean
+        default: false
   push:
     branches: [ main ]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  analyze:
+  flutter-tests:
+    if: github.event_name != 'workflow_dispatch' || (!inputs.native_queue_only && !inputs.signed_upgrade_only)
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
-          submodules: recursive
+          submodules: false
+          persist-credentials: false
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -24,4 +39,248 @@ jobs:
       - run: flutter pub get
       - run: flutter analyze --no-fatal-infos
       - run: flutter test
-      - run: flutter build apk --debug
+      - name: Verify V2 enrollment contract
+        run: |
+          if [ -f tool/check_enrollment_v2.dart ]; then
+            dart run tool/check_enrollment_v2.dart
+            dart run tool/check_enrollment_v2_transport.dart
+          fi
+
+  debug-build:
+    needs: flutter-tests
+    if: github.event_name != 'workflow_dispatch' || (!inputs.native_queue_only && !inputs.signed_upgrade_only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Initialize debug build evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/zalgps-debug-evidence"
+          printf 'source_sha=%s\nrepository_id=%s\nrun_id=%s\nmode=debug_build\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY_ID" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/zalgps-debug-evidence/preflight.txt"
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+          token: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SDK_READ_TOKEN || github.token }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - name: Reserve private hosted runner disk space
+        if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/feat/parallel-p1-p3'
+        run: ./tool/prepare_hosted_queue_disk.sh before-build
+      - name: Record build resources
+        run: |
+          { df -h "$GITHUB_WORKSPACE" "$RUNNER_TEMP" "$ANDROID_HOME"; free -h; } | tee "$RUNNER_TEMP/zalgps-debug-evidence/resources.txt"
+      - name: Build debug APK
+        timeout-minutes: 25
+        shell: bash
+        run: |
+          set -euo pipefail
+          ./tool/build_debug_with_retry.sh "$RUNNER_TEMP/zalgps-debug-evidence"
+          apk=build/app/outputs/flutter-apk/app-debug.apk
+          test -s "$apk"
+          sha256sum "$apk" > "$RUNNER_TEMP/zalgps-debug-evidence/apk.sha256"
+          printf 'debug_build=PASS\n' >> "$RUNNER_TEMP/zalgps-debug-evidence/preflight.txt"
+      - name: Upload debug build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalgps-debug-build-evidence
+          path: ${{ runner.temp }}/zalgps-debug-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  # Preserve the existing analyze check name as a fail-closed aggregate.
+  # A failed/skipped dependency must not accidentally satisfy a required check.
+  analyze:
+    needs: [flutter-tests, debug-build]
+    if: always() && (github.event_name != 'workflow_dispatch' || (!inputs.native_queue_only && !inputs.signed_upgrade_only))
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Require both Flutter tests and debug build
+        env:
+          TEST_RESULT: ${{ needs.flutter-tests.result }}
+          BUILD_RESULT: ${{ needs.debug-build.result }}
+        run: |
+          printf 'flutter_tests=%s\ndebug_build=%s\n' "$TEST_RESULT" "$BUILD_RESULT"
+          [[ "$TEST_RESULT" == success && "$BUILD_RESULT" == success ]]
+
+  native-queue-build:
+    if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.native_queue_only && !inputs.signed_upgrade_only && github.ref == 'refs/heads/feat/parallel-p1-p3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Initialize build evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/zalgps-queue-evidence"
+          printf 'source_sha=%s\nrepository_id=%s\nmode=position_queue_only\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY_ID" > "$RUNNER_TEMP/zalgps-queue-evidence/preflight.txt"
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+          token: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && secrets.SDK_READ_TOKEN || github.token }}
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: python3 -m unittest discover -s tool -p "test_verify*.py" -q
+      - name: Reserve hosted runner disk space for compile only
+        run: ./tool/prepare_hosted_queue_disk.sh before-build
+      - name: Build debug APK via Flutter
+        timeout-minutes: 20
+        run: |
+          flutter build apk --debug
+          test -s build/app/outputs/flutter-apk/app-debug.apk
+          test -x android/gradlew
+          test -s android/gradle/wrapper/gradle-wrapper.jar
+          printf 'debug_build=PASS\n' >> "$RUNNER_TEMP/zalgps-queue-evidence/preflight.txt"
+      - name: Compile native tests
+        timeout-minutes: 10
+        working-directory: android
+        run: |
+          ./gradlew :app:assembleDebugAndroidTest --no-configuration-cache
+          printf 'native_compile=PASS\n' >> "$RUNNER_TEMP/zalgps-queue-evidence/preflight.txt"
+      - name: Package exact debug inputs
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/zalgps-queue-input"
+          mkdir -p "$bundle"
+          mapfile -t test_apks < <(find build/app/outputs/apk/androidTest -type f -name '*.apk')
+          [[ "${#test_apks[@]}" == 1 ]]
+          cp build/app/outputs/flutter-apk/app-debug.apk "$bundle/app-debug.apk"
+          cp "${test_apks[0]}" "$bundle/app-test.apk"
+          printf '%s\n' "$GITHUB_SHA" > "$bundle/source-sha.txt"
+          printf '%s\n' "$GITHUB_RUN_ID" > "$bundle/run-id.txt"
+          (cd "$bundle"; sha256sum app-debug.apk app-test.apk source-sha.txt run-id.txt > SHA256SUMS; sha256sum -c SHA256SUMS)
+          cp "$bundle/SHA256SUMS" "$RUNNER_TEMP/zalgps-queue-evidence/apk-checksums.txt"
+      - name: Upload private debug test inputs
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalgps-queue-input-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/zalgps-queue-input/
+          if-no-files-found: error
+          retention-days: 1
+      - name: Upload build evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalgps-queue-build-evidence-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/zalgps-queue-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  native-queue:
+    needs: native-queue-build
+    if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.native_queue_only && !inputs.signed_upgrade_only && github.ref == 'refs/heads/feat/parallel-p1-p3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Initialize emulator evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/zalgps-queue-evidence"
+          printf 'source_sha=%s\nrepository_id=%s\nmode=position_queue_only\nrun_id=%s\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY_ID" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/zalgps-queue-evidence/preflight.txt"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Reserve fresh runner disk for emulator
+        run: ./tool/prepare_hosted_queue_disk.sh before-emulator
+      - name: Download same-run private debug inputs
+        uses: actions/download-artifact@v4
+        with:
+          name: zalgps-queue-input-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/zalgps-queue-input/
+      - name: Verify and stage debug APKs
+        run: |
+          set -euo pipefail
+          bundle="$RUNNER_TEMP/zalgps-queue-input"
+          for file in app-debug.apk app-test.apk source-sha.txt run-id.txt SHA256SUMS; do
+            test -s "$bundle/$file"
+            test ! -L "$bundle/$file"
+          done
+          test "$(cat "$bundle/source-sha.txt")" = "$GITHUB_SHA"
+          test "$(cat "$bundle/run-id.txt")" = "$GITHUB_RUN_ID"
+          (cd "$bundle"; sha256sum app-debug.apk app-test.apk source-sha.txt run-id.txt > observed.sha256; cmp SHA256SUMS observed.sha256; sha256sum -c SHA256SUMS)
+          mkdir -p build/app/outputs/flutter-apk build/app/outputs/apk/androidTest/debug
+          cp "$bundle/app-debug.apk" build/app/outputs/flutter-apk/app-debug.apk
+          cp "$bundle/app-test.apk" build/app/outputs/apk/androidTest/debug/app-test.apk
+          cp "$bundle/SHA256SUMS" "$RUNNER_TEMP/zalgps-queue-evidence/apk-checksums.txt"
+          printf 'same_run_debug_inputs=PASS\n' >> "$RUNNER_TEMP/zalgps-queue-evidence/preflight.txt"
+      - name: Execute isolated queue tests
+        timeout-minutes: 15
+        run: ./tool/run_android_journal_tests.sh --position-queue-only
+      - name: Upload queue lab evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalgps-position-queue-evidence
+          path: ${{ runner.temp }}/zalgps-queue-evidence/
+          if-no-files-found: error
+          retention-days: 14
+
+  reject-conflicting-labs:
+    if: github.event_name == 'workflow_dispatch' && inputs.native_queue_only && inputs.signed_upgrade_only
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: exit 1
+
+  private-signed-upgrade:
+    if: github.repository_id == '1482336739' && github.event_name == 'workflow_dispatch' && inputs.signed_upgrade_only && !inputs.native_queue_only && github.ref == 'refs/heads/feat/parallel-p1-p3'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Initialize signed lab evidence
+        run: |
+          mkdir -p "$RUNNER_TEMP/zalgps-upgrade-evidence"
+          printf 'source_sha=%s\nrepository_id=%s\nrun_id=%s\nmode=beta7-beta8-credential\n' "$GITHUB_SHA" "$GITHUB_REPOSITORY_ID" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/zalgps-upgrade-evidence/preflight.txt"
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - name: Reserve hosted runner disk for signed lab
+        run: ./tool/prepare_hosted_queue_disk.sh before-emulator
+      - name: Fetch only pinned legacy signed inputs (read-only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: ./tool/fetch_private_upgrade_inputs.sh
+      - name: Run isolated same-key credential upgrade
+        timeout-minutes: 20
+        env:
+          ZALGPS_UPGRADE_PAIR: beta7-beta8
+          ZALGPS_UPGRADE_CREDENTIAL_CHECK: 'true'
+        run: ./tool/run_android_journal_tests.sh --upgrade-pair
+      - name: Include disk evidence
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/zalgps-queue-evidence/disk-space.log"; then
+            cp "$RUNNER_TEMP/zalgps-queue-evidence/disk-space.log" "$RUNNER_TEMP/zalgps-upgrade-evidence/disk-space.log"
+          fi
+      - name: Upload private signed lab evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: zalgps-private-signed-upgrade-evidence
+          path: ${{ runner.temp }}/zalgps-upgrade-evidence/
+          if-no-files-found: error
+          retention-days: 30
