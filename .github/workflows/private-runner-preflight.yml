@@ -222,6 +222,9 @@ jobs:
           timeout 90s "$d" pub get --offline --enforce-lockfile
           sha256sum -c "$root/lock.sha"
           timeout 90s "$d" "$tool" --no-version-check gen-l10n
+          timeout 120s "$d" "$tool" --no-version-check analyze --no-pub --no-fatal-infos
+          timeout 60s "$d" run tool/check_enrollment_v2.dart
+          timeout 60s "$d" run tool/check_enrollment_v2_transport.dart
           printf 'test_files=%s\n' "$(find test -type f -name '*_test.dart' | wc -l)"
           timeout 360s "$d" "$tool" --no-version-check test --no-pub --concurrency=1 --reporter expanded
           sha256sum -c "$root/lock.sha"
